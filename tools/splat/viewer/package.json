@@ -1,0 +1,10 @@
+{
+  "name": "info-map-it-3d-viewer",
+  "private": true,
+  "description": "Looks at 3D copies (experimental). Install with: npm install --prefix tools/splat/viewer",
+  "dependencies": {
+    "@sparkjsdev/spark": "2.4.0",
+    "puppeteer-core": "25.19.0",
+    "three": "0.187.0"
+  }
+}

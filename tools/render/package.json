@@ -1,0 +1,9 @@
+{
+  "name": "info-map-it-render",
+  "private": true,
+  "description": "Draws the map videos in a hidden Chrome window. Install with: npm install --prefix tools/render",
+  "dependencies": {
+    "maplibre-gl": "4.7.1",
+    "puppeteer-core": "25.19.0"
+  }
+}

@@ -1,0 +1,43 @@
+{
+ "_about": "What the owner check adds to the made-up example after intake. Names, how sure, second sources, lines, areas, facts.",
+ "pins": {
+  "p_harbour_gate": {"name": "Harbour gate", "draft": false, "how_sure": "sure",
+    "add_source": {"what": "OpenStreetMap: gate drawn at the same spot (made-up check)", "date": "2027-01-09"}},
+  "p_clock_square": {"name": "Clock Square", "draft": false, "how_sure": "sure",
+    "add_source": {"what": "team member walked there and confirmed (made-up check)", "date": "2027-01-09"}},
+  "p_north_bridge": {"name": "North Bridge", "draft": false, "how_sure": "likely",
+    "note": "Only one side so far: the photo. Not sure. Assumption: the bridge is where the photo was taken."},
+  "p_lighthouse": {"name": "Old lighthouse", "draft": false, "how_sure": "not sure",
+    "note": "Two photos, but the two compass directions disagree. Not sure. Assumption: the tower is south-east of the pin."},
+  "p_market_walk": {"name": "Fish market", "draft": false, "how_sure": "sure",
+    "add_source": {"what": "voice in the video names the fish market (made-up check)", "date": "2027-01-09"}},
+  "p_img_20270109_wa0001": {"name": "School (placed by hand)", "how_sure": "not sure",
+    "note": "WhatsApp copy with no location. Placed by hand from the team briefing. Still a draft."}
+ },
+ "lines": [
+  {"id": "l_main_road", "name": "Main road", "kind": "road", "how_sure": "sure",
+   "sources": [{"what": "OpenStreetMap (made-up check)"}, {"what": "team walk (made-up check)"}],
+   "coords": [[12.0000, 88.0000], [12.0015, 88.0008], [12.0030, 88.0012], [12.0046, 88.0009], [12.0062, 88.0005]]},
+  {"id": "l_harbour_walk", "name": "Harbour walk", "kind": "walk", "how_sure": "likely",
+   "sources": [{"what": "photos along the way"}],
+   "coords": [[12.0000, 88.0000], [11.9992, 88.0015], [11.9985, 88.0030], [11.9978, 88.0041]]}
+ ],
+ "areas": [
+  {"id": "a_town", "name": "Area to cover", "kind": "ring1", "shape": "circle", "center": [12.0015, 88.0010], "radius": 600,
+   "how_sure": "sure", "sources": [{"what": "agreed with the owner (made-up)"}]}
+ ],
+ "facts": [
+  {"id": "f_town", "text": "Saltmere is a small made-up harbour town. It is only here to test this kit.",
+   "source": "made up for the example", "how_sure": "sure", "pins": []},
+  {"id": "f_square", "text": "Clock Square is in the middle of town. People gather there on market days.",
+   "source": "team walk", "how_sure": "sure", "pins": ["p_clock_square"]},
+  {"id": "f_bridge", "text": "North Bridge is the only road into town from the north.",
+   "source": "one photo only", "how_sure": "likely", "pins": ["p_north_bridge"]},
+  {"id": "f_gate", "text": "The harbour gate opens at six in the morning.",
+   "source": "team briefing and OpenStreetMap", "how_sure": "sure", "pins": ["p_harbour_gate"]},
+  {"id": "f_market", "text": "The fish market is busiest before eight in the morning.",
+   "source": "team video and voice note", "how_sure": "sure", "pins": ["p_market_walk"]},
+  {"id": "f_light", "text": "The old lighthouse can be seen from the whole harbour.",
+   "source": "two photos that disagree", "how_sure": "not sure", "pins": ["p_lighthouse"]}
+ ]
+}

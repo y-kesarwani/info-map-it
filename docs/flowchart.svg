@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" font-family="Helvetica, Arial, sans-serif">
+  <rect width="980" height="430" fill="#ffffff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <text x="490" y="34" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">info-map-it: from field material to a checked map and short videos</text>
+  <!-- row 1 -->
+  <g font-size="15" fill="#0f172a">
+    <rect x="20" y="70" width="170" height="90" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="105" y="102" text-anchor="middle" font-weight="bold">1. Field material</text>
+    <text x="105" y="124" text-anchor="middle">photos, videos,</text>
+    <text x="105" y="144" text-anchor="middle">voice notes, documents</text>
+
+    <rect x="225" y="70" width="170" height="90" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="310" y="102" text-anchor="middle" font-weight="bold">2. Intake</text>
+    <text x="310" y="124" text-anchor="middle">place, direction, time</text>
+    <text x="310" y="144" text-anchor="middle">-> draft pins</text>
+
+    <rect x="430" y="70" width="170" height="90" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="515" y="102" text-anchor="middle" font-weight="bold">3. Research</text>
+    <text x="515" y="124" text-anchor="middle">team documents first,</text>
+    <text x="515" y="144" text-anchor="middle">then news, maps</text>
+
+    <rect x="635" y="70" width="170" height="90" rx="12" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+    <text x="720" y="102" text-anchor="middle" font-weight="bold">4. Check places</text>
+    <text x="720" y="124" text-anchor="middle">two sides agree?</text>
+    <text x="720" y="144" text-anchor="middle">sure / likely / not sure</text>
+  </g>
+  <!-- row 2 -->
+  <g font-size="15" fill="#0f172a">
+    <rect x="635" y="250" width="170" height="90" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="720" y="282" text-anchor="middle" font-weight="bold">5. Build the map</text>
+    <text x="720" y="304" text-anchor="middle">Google Earth file</text>
+    <text x="720" y="324" text-anchor="middle">owner checks it</text>
+
+    <rect x="430" y="250" width="170" height="90" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="515" y="282" text-anchor="middle" font-weight="bold">6. Short videos</text>
+    <text x="515" y="304" text-anchor="middle">2 or 3, each fact once,</text>
+    <text x="515" y="324" text-anchor="middle">owner checks them</text>
+
+    <rect x="225" y="250" width="170" height="90" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+    <text x="310" y="282" text-anchor="middle" font-weight="bold">7. Review</text>
+    <text x="310" y="304" text-anchor="middle">fresh eyes, for</text>
+    <text x="310" y="324" text-anchor="middle">the owner to approve</text>
+
+    <rect x="20" y="250" width="170" height="90" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+    <text x="105" y="282" text-anchor="middle" font-weight="bold">8. Wrap up</text>
+    <text x="105" y="304" text-anchor="middle">STATUS: Now / Next,</text>
+    <text x="105" y="324" text-anchor="middle">time per step</text>
+  </g>
+  <g stroke="#475569" stroke-width="2.5" fill="none" marker-end="url(#a)">
+    <line x1="190" y1="115" x2="222" y2="115"/>
+    <line x1="395" y1="115" x2="427" y2="115"/>
+    <line x1="600" y1="115" x2="632" y2="115"/>
+    <line x1="720" y1="160" x2="720" y2="247"/>
+    <line x1="635" y1="295" x2="603" y2="295"/>
+    <line x1="430" y1="295" x2="398" y2="295"/>
+    <line x1="225" y1="295" x2="193" y2="295"/>
+  </g>
+  <text x="490" y="395" text-anchor="middle" font-size="15" fill="#334155">A checkpoint is saved after every step. Everything stays on this laptop.</text>
+  <text x="490" y="417" text-anchor="middle" font-size="13" fill="#64748b">Later (experimental): 3D copies of places from the team's own slow half-circle videos.</text>
+</svg>

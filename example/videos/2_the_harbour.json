@@ -1,0 +1,8 @@
+{
+ "title": "Saltmere, part 2: the harbour",
+ "set": "tour",
+ "chapters": [
+  {"title": "1. The harbour gate", "show": ["p_harbour_gate", "l_harbour_walk"], "say": ["f_gate"]},
+  {"title": "2. Market and lighthouse", "show": ["p_market_walk", "p_lighthouse", "l_harbour_walk"], "say": ["f_market", "f_light"]}
+ ]
+}

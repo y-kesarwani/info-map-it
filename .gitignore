@@ -1,0 +1,22 @@
+# Real projects live in projects/. They are NEVER committed and never uploaded.
+projects/*
+!projects/README.md
+
+# Installed or downloaded tools (setup gets them; see docs/tools.md)
+node_modules/
+tools/splat/venv/
+tools/splat/brush/
+*.ply
+*.tar.xz
+
+# Working files
+__pycache__/
+*.pyc
+.DS_Store
+*.mp4
+*.mov
+*.wav
+*.aiff
+*.m4a
+*.kmz
+tools/leak_words.txt

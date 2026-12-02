@@ -1,0 +1,7 @@
+{
+ "title": "Saltmere, part 3: BROKEN ON PURPOSE (says the Clock Square fact again)",
+ "set": "tour",
+ "chapters": [
+  {"title": "1. Clock Square again", "show": ["p_clock_square"], "say": ["f_square"]}
+ ]
+}

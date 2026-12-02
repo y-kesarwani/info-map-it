@@ -1,0 +1,8 @@
+{
+ "title": "Saltmere, part 1: the town",
+ "set": "tour",
+ "chapters": [
+  {"title": "1. Where we are", "show": ["a_town", "l_main_road"], "say": ["f_town"]},
+  {"title": "2. The middle of town", "show": ["l_main_road", "p_clock_square", "p_north_bridge"], "say": ["f_square", "f_bridge"]}
+ ]
+}

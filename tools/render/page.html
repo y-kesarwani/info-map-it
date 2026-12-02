@@ -1,0 +1,457 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>info-map-it video frame</title>
+<link rel="stylesheet" href="/_r/node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0b1020;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #map { position: absolute; inset: 0; }
+  #ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .dot { position: absolute; width: 22px; height: 22px; margin: -15px 0 0 -15px; border-radius: 50%;
+    border: 4px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .dot.small { width: 14px; height: 14px; margin: -10px 0 0 -10px; border-width: 3px; }
+  .ring { position: absolute; width: 62px; height: 62px; margin: -36px 0 0 -36px; border-radius: 50%;
+    border: 5px solid #fff; box-shadow: 0 0 0 3px rgba(0,0,0,.45), inset 0 0 0 3px rgba(0,0,0,.45); }
+  .lab { position: absolute; white-space: nowrap; font-size: 27px; font-weight: 650; color: #fff;
+    background: rgba(9,13,26,.86); padding: 6px 13px; border-radius: 9px; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+  .lab.right { left: 24px; top: -22px; }
+  .lab.left { right: 24px; top: -22px; }
+  .lab.top { left: 0; bottom: 24px; transform: translateX(-50%); }
+  .lab.bottom { left: 0; top: 24px; transform: translateX(-50%); }
+  .lab.small { font-size: 23px; font-weight: 600; padding: 4px 10px; }
+  .biglabel { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 64px; font-weight: 800;
+    letter-spacing: 14px; color: #fff; text-shadow: 0 3px 16px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.9); }
+  .biglabel.two { font-size: 44px; letter-spacing: 9px; }
+  .zone { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 34px; font-weight: 750; color: #fff;
+    padding: 9px 20px; border-radius: 12px; box-shadow: 0 3px 14px rgba(0,0,0,.55); border: 3px solid rgba(255,255,255,.9); }
+  .roadlabel { position: absolute; transform: translate(-50%, -50%) rotate(28deg); white-space: nowrap; font-size: 28px; font-weight: 700;
+    font-style: italic; color: #dbeafe; text-shadow: 0 2px 8px #000, 0 0 3px #000, 0 0 3px #000; }
+  .roadlabel.two { transform: translate(-50%, -50%) rotate(-58deg); color: #fef9c3; }
+  #chip { position: absolute; left: 44px; top: 40px; font-size: 31px; font-weight: 750; color: #0b1020; background: #fff;
+    padding: 11px 24px; border-radius: 999px; box-shadow: 0 3px 14px rgba(0,0,0,.5); }
+  #cap { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); width: max-content; max-width: 1500px; text-align: center;
+    font-size: 36px; line-height: 1.32; font-weight: 500; color: #fff; background: rgba(8,12,24,.88); padding: 16px 32px; border-radius: 16px; }
+  .card { position: absolute; right: 44px; top: 130px; width: 600px; background: #fff; border-radius: 16px; padding: 12px 12px 14px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .card.portrait { width: 330px; }
+  .card.big { width: 880px; }
+  .card.big img { max-height: 600px; }
+  .card.big.portrait { width: 470px; }
+  .card.big.portrait img { max-height: 640px; }
+  .card.big .c { font-size: 27px; }
+  .card .tag { position: absolute; left: 24px; top: 24px; font-size: 22px; font-weight: 750; color: #fff; padding: 5px 15px;
+    border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #badge { position: absolute; left: 44px; top: 112px; max-width: 900px; font-size: 25px; font-weight: 700; color: #fff; padding: 8px 20px;
+    border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.5); opacity: 0; }
+  .card img { display: block; width: 100%; max-height: 560px; object-fit: cover; border-radius: 9px; }
+  .card .c { font-size: 24px; line-height: 1.3; font-weight: 600; color: #0b1020; margin: 11px 6px 0; }
+  .card .k { font-size: 15px; color: #56607a; margin: 5px 6px 0; }
+  #attr { position: absolute; right: 16px; bottom: 10px; font-size: 15px; color: rgba(255,255,255,.82); text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+  #credits { position: absolute; inset: 0; background: #0b1020; color: #fff; display: flex; flex-direction: column; justify-content: center;
+    padding: 0 190px; }
+  #view { position: absolute; inset: 0; opacity: 0; background: #0b1020; display: flex; align-items: center; justify-content: center; }
+  #view img { width: 100%; height: 100%; object-fit: cover; }
+  #view.portrait img { width: auto; height: 100%; object-fit: contain; box-shadow: 0 0 60px rgba(0,0,0,.8); }
+  #viewtag { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); font-size: 24px; font-weight: 700; color: #fff;
+    background: rgba(13,148,136,.92); padding: 7px 18px; border-radius: 999px; box-shadow: 0 3px 12px rgba(0,0,0,.5); opacity: 0; white-space: nowrap; }
+  #mini { position: absolute; left: 44px; bottom: 56px; width: 330px; height: 330px; border-radius: 50%; overflow: hidden; opacity: 0;
+    border: 5px solid #fff; box-shadow: 0 6px 26px rgba(0,0,0,.7); background: #0b1020; }
+  #minimap { position: absolute; inset: 0; }
+  #mini .me { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  #mini .me .cone { position: absolute; left: -55px; top: -95px; width: 110px; height: 95px;
+    background: linear-gradient(to top, rgba(250,204,21,.55), rgba(250,204,21,0)); clip-path: polygon(50% 100%, 0 0, 100% 0); }
+  #mini .me .arrow { position: absolute; left: -15px; top: -20px; width: 30px; height: 36px; background: #facc15;
+    clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); filter: drop-shadow(0 0 3px #000); }
+  #mini .north { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #0b1020;
+    color: #fff; font-size: 20px; font-weight: 800; text-align: center; line-height: 34px; border: 2px solid #fff; }
+  #cap.withmini { left: calc(50% + 190px); max-width: 1280px; }
+  #credits h1 { font-size: 50px; margin: 0 0 30px; font-weight: 750; }
+  #credits p { font-size: 27px; line-height: 1.4; margin: 0 0 13px; color: #dbe3f5; }
+  #credits p b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="ov">
+  <div id="pins"></div>
+  <div id="view"><img id="viewimg"></div>
+  <div id="viewtag"></div>
+  <div id="mini"><div id="minimap"></div><div class="me"><div class="cone"></div><div class="arrow"></div></div><div class="north">N</div></div>
+  <div id="chip"></div>
+  <div id="cards"></div>
+  <div id="badge"></div>
+  <div id="cap"></div>
+  <div id="attr">Satellite pictures: Esri, Maxar, Earthstar Geographics &nbsp;|&nbsp; Places and routes: OpenStreetMap contributors</div>
+  <div id="credits"></div>
+</div>
+<script src="/_r/node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<script>
+(async () => {
+  const getJSON = async (u) => (await fetch(u)).json();
+  const VB = new URLSearchParams(location.search).get('b');   // the video's build folder inside the project (render.mjs passes it)
+  const T = await getJSON(`/${VB}/timeline.json`);
+  const R = T.routes || {}, CREDITS = T.photo_credits || {};
+
+  const KIND = {
+    hotel: { color: '#3b82f6' }, venue: { color: '#ef4444' }, transport: { color: '#f59e0b' },
+    station: { color: '#facc15', small: true }, place: { color: '#cbd5e1', small: true }, exhibition: { color: '#22c55e' },
+    gov: { color: '#a855f7' }, gov2: { color: '#d8b4fe', small: true }, airport: { color: '#38bdf8' },
+    note: { color: '#fb7185' }, city: { color: '#ffffff', small: true },
+    junction: { color: '#ffffff', small: true }, camera: { color: '#f0abfc' }, camera2: { color: '#f0abfc', small: true },
+    entry: { color: '#fb923c' }, warn: { color: '#ef4444' },
+    sure: { color: '#22c55e' }, likely: { color: '#f59e0b' }, notsure: { color: '#ef4444' },
+    zone_a: { zone: '#2563eb' }, zone_b: { zone: '#16a34a' }, zone_c: { zone: '#9333ea' },
+  };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const ease = (k) => { k = clamp01(k); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+  const r2 = (x) => Math.round(x * 100) / 100;
+
+  // ---- where every pin sits ----
+  const where = {};
+  for (const [id, p] of Object.entries(T.pins)) if (p.at) where[id] = p.at;
+
+  // ---- camera per step ----
+  const beats = T.beats;
+  let cur = null;
+  for (const b of beats) {
+    if (b.cam) cur = T.cams[b.cam];
+    b.camFrom = cur;
+    if (b.to) cur = T.cams[b.to];
+    b.camTo = cur;
+  }
+  const merc = ([lng, lat]) => [(lng + 180) / 360, (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2];
+  const unmerc = ([x, y]) => [x * 360 - 180, 360 / Math.PI * Math.atan(Math.exp((1 - 2 * y) * Math.PI)) - 90];
+  // a camera may also carry bearing (degrees, which way is up) and pitch (tilt, 0 = straight down)
+  const turnTo = (x, y, k) => x + ((((y - x) % 360) + 540) % 360 - 180) * k;
+  function lerpCam(a, b, k) {
+    const ba = a.bearing || 0, bb = b.bearing || 0, pa = a.pitch || 0, pb = b.pitch || 0;
+    const kk = Math.max(0, Math.min(1, k)), extra = { bearing: turnTo(ba, bb, kk), pitch: pa + (pb - pa) * kk };
+    return { ...lerpCam0(a, b, k), ...extra };
+  }
+  function lerpCam0(a, b, k) {
+    if (a === b || k <= 0) return { c: a.c, z: a.z, pad: a.pad || 0 };
+    if (k >= 1) return { c: b.c, z: b.z, pad: b.pad || 0 };
+    const z = a.z + (b.z - a.z) * k, A = merc(a.c), B = merc(b.c);
+    let c;
+    if (b.z >= a.z) {            // zooming in: the target point moves in a straight line on screen
+      const w = (1 - k) * Math.pow(2, a.z - z);
+      c = [B[0] - (B[0] - A[0]) * w, B[1] - (B[1] - A[1]) * w];
+    } else {                     // zooming out: the start point moves in a straight line on screen
+      const w = k * Math.pow(2, b.z - z);
+      c = [A[0] + (B[0] - A[0]) * w, A[1] + (B[1] - A[1]) * w];
+    }
+    return { c: unmerc(c), z, pad: (a.pad || 0) + ((b.pad || 0) - (a.pad || 0)) * k };
+  }
+  function camAt(t) {
+    let b = beats[beats.length - 1];
+    for (const x of beats) if (t < x.t1) { b = x; break; }
+    if (!b.to || !b.move) return lerpCam(b.camTo, b.camTo, 1);
+    return lerpCam(b.camFrom, b.camTo, ease((t - b.t0) / b.move));
+  }
+
+  // ---- when each pin, line, photo and caption is on screen ----
+  const pinTimes = {}, lineTimes = {}, hiTimes = {}, photoTimes = [], capTimes = [], chipTimes = [], creditTimes = [], badgeTimes = [], crowdTimes = [];
+  const openPins = new Map(), openLines = new Map();
+  const closePin = (id, t) => { const o = openPins.get(id); if (o) { o.b = t; openPins.delete(id); } };
+  const closeLine = (id, t) => { const o = openLines.get(id); if (o) { o.b = t; openLines.delete(id); } };
+  for (const b of beats) {
+    if (b.clear) { for (const id of [...openPins.keys()]) closePin(id, b.t0); for (const id of [...openLines.keys()]) closeLine(id, b.t0); }
+    for (const id of b.hide || []) closePin(id, b.t0);
+    (b.pins || []).forEach((item, n) => {
+      const p = typeof item === 'string' ? { id: item } : item;
+      const a = b.t0 + (p.at !== undefined ? p.at : 0.3 + n * 0.3);
+      closePin(p.id, a);
+      const o = { a, b: T.total, label: p.label || T.pins[p.id].label, pos: p.pos || T.pins[p.id].pos || 'right' };
+      (pinTimes[p.id] = pinTimes[p.id] || []).push(o); openPins.set(p.id, o);
+    });
+    for (const l of b.lines || []) {
+      const a = b.t0 + (l.at || 0);
+      closeLine(l.id, a);
+      const o = { a, b: T.total, draw: l.draw || 0 };
+      (lineTimes[l.id] = lineTimes[l.id] || []).push(o); openLines.set(l.id, o);
+    }
+    for (const id of b.hi || []) {
+      const list = (hiTimes[id] = hiTimes[id] || []), last = list[list.length - 1];
+      if (last && b.t0 - last.b < 0.6) last.b = b.t1 - 0.15; else list.push({ a: b.t0 + 0.25, b: b.t1 - 0.15 });
+    }
+    if (b.photo) {
+      const last = photoTimes[photoTimes.length - 1], a = b.t0 + (b.photo.at !== undefined ? b.photo.at : 0.3);
+      const key = b.photo.file + '|' + (b.photo.cap || '') + '|' + (b.photo.tag || '');
+      if (last && last.key === key && a - last.b < 0.8) last.b = b.t1 - 0.2;
+      else photoTimes.push({ a, b: b.t1 - 0.2, key, ...b.photo });
+    }
+    if (b.say) capTimes.push({ a: b.t0 + 0.12, b: b.t1 - 0.08, text: b.cap || b.say });
+    const lastChip = chipTimes[chipTimes.length - 1];
+    if (lastChip && lastChip.text === b.scene) lastChip.b = b.t1; else chipTimes.push({ a: b.t0, b: b.t1, text: b.scene });
+    if (b.credits) creditTimes.push({ a: b.t0, b: b.t1 });
+    if (b.badge) badgeTimes.push({ a: b.t0 + 0.5, b: b.t1 - 0.1, text: b.badge });
+    for (const c of b.crowd || []) crowdTimes.push({ ...c, a: b.t0 + (c.at || 0), b: b.t1 - 0.1 });
+  }
+  // ---- 3D views: steps in a row with the same view.clip form one run; the clip plays once across the run ----
+  const viewRuns = [];
+  for (const b of beats) {
+    if (!b.view) continue;
+    const last = viewRuns[viewRuns.length - 1];
+    if (last && last.clip === b.view.clip && Math.abs(last.b - b.t0) < 0.01) last.b = b.t1;
+    else viewRuns.push({ clip: b.view.clip, a: b.t0, b: b.t1 });
+  }
+  // two clips back to back: cut straight from one to the next, no dip to the map between them
+  viewRuns.forEach((r, i) => { const n = viewRuns[i + 1]; if (n && Math.abs(n.a - r.b) < 0.01) { r.joinNext = true; n.joinPrev = true; } });
+  const CLIPS = T.clips || {}, metas = {}, georefs = {};
+  for (const name of new Set(viewRuns.map((r) => r.clip))) {
+    metas[name] = await getJSON(`/${VB}/splat/${name}/meta.json`);
+    const copy = (CLIPS[name] || {}).copy || metas[name].name;
+    try { const g = await fetch(`/splat/${copy}/georef.json`); georefs[name] = g.ok ? await g.json() : null; } catch { georefs[name] = null; }
+  }
+  const pathAt = (g, t) => {            // place and looking direction on a placed copy's camera path, t in frames of the copy
+    const P = g.path, i = Math.max(0, Math.min(P.length - 2, Math.floor(t))), k = Math.max(0, Math.min(1, t - i)), A = P[i], B = P[i + 1] || A;
+    return { lat: A[0] + (B[0] - A[0]) * k, lng: A[1] + (B[1] - A[1]) * k, head: turnTo(A[3], B[3], k) };
+  };
+  const fade = (o, t, fin = 0.35, fout = 0.3) => (t < o.a || t >= o.b) ? 0 : Math.min(ease((t - o.a) / fin), ease((o.b - t) / fout));
+  const active = (list, t) => (list || []).find((o) => t >= o.a && t < o.b);
+
+  // ---- page furniture ----
+  const pinsEl = document.getElementById('pins'), pinEls = {};
+  for (const [id, p] of Object.entries(T.pins)) {
+    const k = KIND[p.kind] || {}, el = document.createElement('div');
+    el.className = 'pin'; el.style.display = 'none';
+    if (p.kind === 'biglabel' || p.kind === 'biglabel2') el.innerHTML = `<div class="biglabel${p.kind === 'biglabel2' ? ' two' : ''}"></div>`;
+    else if (k.zone) el.innerHTML = `<div class="zone" style="background:${k.zone}"></div>`;
+    else if (p.kind === 'roadlabel') el.innerHTML = `<div class="roadlabel"></div>`;
+    else if (p.kind === 'roadlabel2') el.innerHTML = `<div class="roadlabel two"></div>`;
+    else el.innerHTML = `<div class="ring" style="opacity:0"></div><div class="dot${k.small ? ' small' : ''}" style="background:${k.color || '#fff'}"></div>` +
+                        `<div class="lab ${p.pos || 'right'}${k.small ? ' small' : ''}"></div>`;
+    pinsEl.appendChild(el);
+    pinEls[id] = { el, text: el.querySelector('.biglabel, .zone, .roadlabel, .lab'), ring: el.querySelector('.ring'), last: '', small: !!k.small };
+  }
+  // colour of a "how sure" label, by its first words
+  const tone = (t) => /^sure/i.test(t) ? '#15803d' : /^likely/i.test(t) ? '#b45309' : /^(not sure|one |not checked)/i.test(t) ? '#b91c1c' : '#1d4ed8';
+  const cardsEl = document.getElementById('cards'), cardEls = {}, loads = [];
+  for (const ph of photoTimes) {
+    if (cardEls[ph.key]) continue;
+    const el = document.createElement('div'), cr = CREDITS[ph.file];
+    el.className = 'card' + (ph.portrait ? ' portrait' : '') + (ph.big ? ' big' : ''); el.style.opacity = 0;
+    el.innerHTML = `<img src="/photos/${ph.file}"><div class="c"></div>` +
+      (ph.tag ? `<div class="tag" style="background:${tone(ph.tag)}"></div>` : '') +
+      (ph.src ? `<div class="k"></div>` : (cr ? `<div class="k">${cr.credit || `Photo: ${cr.author}, ${cr.license}, Wikimedia Commons`}</div>` : ''));
+    el.querySelector('.c').textContent = ph.cap || '';
+    if (ph.tag) el.querySelector('.tag').textContent = ph.tag;
+    if (ph.src) el.querySelector('.k').textContent = ph.src;
+    cardsEl.appendChild(el); cardEls[ph.key] = el;
+    loads.push(el.querySelector('img').decode().catch(() => {}));
+  }
+  const capEl = document.getElementById('cap'), chipEl = document.getElementById('chip'), creditsEl = document.getElementById('credits'), badgeEl = document.getElementById('badge');
+  const photoLines = Object.values(CREDITS).filter((c) => !c.google).map((c) => `${c.title.replace(/\.(jpg|png)$/i, '')}: ${c.author}, ${c.license}`);
+  const googleLines = Object.values(CREDITS).filter((c) => c.google).map((c) => `${c.title}: ${c.author}`);
+  creditsEl.innerHTML = `<h1>Sources and credits</h1>
+    <p><b>Satellite pictures:</b> Esri World Imagery (Esri, Maxar, Earthstar Geographics).</p>
+    ${photoLines.length ? `<p><b>Other photos:</b> ${photoLines.join('; ')}.</p>` : ''}`;
+  if (T.credits_html) creditsEl.innerHTML = T.credits_html;
+  creditsEl.style.opacity = 0;
+
+  // ---- the map ----
+  const first = camAt(0);
+  const map = new maplibregl.Map({
+    container: 'map', interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
+    center: first.c, zoom: first.z, bearing: first.bearing, pitch: first.pitch, maxPitch: 75, renderWorldCopies: true,
+    style: { version: 8,
+      sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19,
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] } },
+      layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1020' } },
+               { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0, 'raster-brightness-max': 0.88, 'raster-saturation': -0.1 } }] },
+  });
+  await new Promise((res) => map.once('load', res));
+  // the small corner map (like a driving game): turns so that the looking direction points up
+  const mini = viewRuns.length ? new maplibregl.Map({
+    container: 'minimap', interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
+    center: first.c, zoom: 16, renderWorldCopies: false,
+    style: { version: 8, sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19,
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] } },
+      layers: [{ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }] },
+  }) : null;
+  if (mini) await new Promise((res) => mini.once('load', res));
+  const maps = mini ? [map, mini] : [map];
+  const lineGeo = {};
+  for (const [id, st] of Object.entries(T.lines)) {
+    const coords = R[id].coords, cum = [0];
+    for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + Math.hypot(coords[i][0] - coords[i - 1][0], coords[i][1] - coords[i - 1][1]));
+    lineGeo[id] = { coords, cum, shown: -1, op: -1 };
+    for (const m of maps) {
+      m.addSource(id, { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
+      const dash = st.dash ? { 'line-dasharray': st.dash } : {}, wide = m === mini ? 0.7 : 1;
+      m.addLayer({ id: id + '_case', type: 'line', source: id, layout: { 'line-cap': st.dash ? 'butt' : 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#0b1020', 'line-width': (st.width + 5) * wide, 'line-opacity': 0 } });
+      m.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': st.dash ? 'butt' : 'round', 'line-join': 'round' },
+        paint: { 'line-color': st.color, 'line-width': st.width * wide, 'line-opacity': 0, ...dash } });
+    }
+  }
+  // ---- moving crowd dots (a drawing, not a count). A step may carry crowd: [{mode, ...}]:
+  //   flow:  dots walk along a line (line: id) in waves; bunch slows them at the joins of a floor in `parts` pieces
+  //   burst: waves of dots come out of a point (pin: id) and spread
+  //   mass:  a standing crowd around a point (pin: id), radius rx/ry metres
+  map.addSource('crowd', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'crowd', type: 'circle', source: 'crowd', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'],
+    'circle-opacity': ['get', 'o'], 'circle-stroke-color': '#0b1020', 'circle-stroke-width': 1, 'circle-stroke-opacity': ['get', 'o'] } });
+  const hz = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const mDeg = (lat) => [1 / (111320 * Math.cos(lat * Math.PI / 180)), 1 / 110540];
+  function alongLine(g, f) {
+    const target = g.cum[g.cum.length - 1] * Math.max(0, Math.min(1, f));
+    for (let i = 1; i < g.coords.length; i++) {
+      if (g.cum[i] < target && i < g.coords.length - 1) continue;
+      const a = g.coords[i - 1], b = g.coords[i], k = Math.max(0, Math.min(1, (target - g.cum[i - 1]) / (g.cum[i] - g.cum[i - 1] || 1)));
+      const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+      return { p: [a[0] + dx * k, a[1] + dy * k], perp: [-dy / n, dx / n] };
+    }
+    return { p: g.coords[g.coords.length - 1], perp: [0, 0] };
+  }
+  let crowdShown = false;
+  function crowdDots(o, t, wv) {
+    const out = [], col = o.color || '#fde047', rad = o.r || 4.5;
+    if (o.mode === 'mass') {
+      const P = where[o.pin], [kx, ky] = mDeg(P[1]), grow = clamp01((t - o.a) / (o.grow || 1.5));
+      for (let i = 0; i < (o.n || 150); i++) {
+        if (hz(i, 7) > grow) continue;
+        const ang = hz(i, 1) * Math.PI * 2, rr = Math.sqrt(hz(i, 2)), sway = Math.sin(t * 2 + i) * 0.6;
+        out.push([[P[0] + (Math.cos(ang) * rr * (o.rx || 40) + sway) * kx, P[1] + (Math.sin(ang) * rr * (o.ry || 25)) * ky], wv]);
+      }
+    } else {
+      const W = o.wave || 6, L = o.travel || 8, N = o.n || 40, sp = o.spread || 2, s0 = Math.floor((o.a - L - sp) / W), s1 = Math.floor(t / W);
+      const g = o.mode === 'flow' ? lineGeo[o.line] : null, P = o.mode === 'burst' ? where[o.pin] : null;
+      for (let s = s0; s <= s1; s++) for (let i = 0; i < N; i++) {
+        const r = s * W + hz(i, s + 3) * sp, p = (t - r) / L;
+        if (p < 0 || p > 1) continue;
+        const life = Math.min(1, p / 0.06, (1 - p) / 0.08);
+        if (o.mode === 'flow') {
+          const m = o.parts || 3, k = o.bunch || 0;
+          let f = p - k * Math.sin(2 * Math.PI * m * p) / (2 * Math.PI * m);
+          if (o.dir === -1) f = 1 - f;
+          const q = alongLine(g, f), [kx, ky] = mDeg(q.p[1]), off = (hz(i, s + 9) - 0.5) * 2 * (o.w || 4);
+          out.push([[q.p[0] + q.perp[0] * off * kx, q.p[1] + q.perp[1] * off * ky], wv * life]);
+        } else {
+          const [kx, ky] = mDeg(P[1]), ang = (o.dirdeg !== undefined ? (o.dirdeg + (hz(i, s + 5) - 0.5) * (o.fan || 120)) : hz(i, s + 5) * 360) * Math.PI / 180;
+          const d = ease(p) * (o.reach || 60) * (0.5 + 0.5 * hz(i, s + 6));
+          out.push([[P[0] + Math.sin(ang) * d * kx, P[1] + Math.cos(ang) * d * ky], wv * life]);
+        }
+      }
+    }
+    return out.map(([c, op]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { r: rad, c: col, o: r2(op) } }));
+  }
+  if (mini) {        // the clip's own camera path, as a thin dashed trail on the corner map
+    mini.addSource('trail', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
+    mini.addLayer({ id: 'trail', type: 'line', source: 'trail', paint: { 'line-color': '#facc15', 'line-width': 4, 'line-dasharray': [1.5, 1.2], 'line-opacity': 0.9 } });
+  }
+  const viewEl = document.getElementById('view'), viewImg = document.getElementById('viewimg'), viewTag = document.getElementById('viewtag');
+  const miniEl = document.getElementById('mini'), northEl = miniEl.querySelector('.north');
+  let viewSrc = '', trailOf = '';
+  function partial(g, frac) {
+    if (frac >= 1) return g.coords;
+    if (frac <= 0) return [];
+    const target = g.cum[g.cum.length - 1] * frac, out = [g.coords[0]];
+    for (let i = 1; i < g.coords.length; i++) {
+      if (g.cum[i] <= target) { out.push(g.coords[i]); continue; }
+      const k = (target - g.cum[i - 1]) / (g.cum[i] - g.cum[i - 1] || 1), a = g.coords[i - 1], b = g.coords[i];
+      out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); break;
+    }
+    return out;
+  }
+  const settleOne = (m) => new Promise((res) => {
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    m.once('idle', fin); m.triggerRepaint(); setTimeout(fin, 15000);
+  });
+  const settle = () => Promise.all(maps.map(settleOne));
+
+  // ---- draw one moment of the video ----
+  window.renderFrame = async (t) => {
+    const sig = [];
+    const cam = camAt(t);
+    map.jumpTo({ center: cam.c, zoom: cam.z, bearing: cam.bearing, pitch: cam.pitch, padding: { top: 0, bottom: 0, left: 0, right: cam.pad } });
+    sig.push(cam.c[0].toFixed(6), cam.c[1].toFixed(6), cam.z.toFixed(3), Math.round(cam.pad), cam.bearing.toFixed(2), cam.pitch.toFixed(2));
+
+    for (const [id, g] of Object.entries(lineGeo)) {
+      const o = active(lineTimes[id], t);
+      const op = o ? r2(Math.min(1, ease((o.b - t) / 0.3))) : 0;
+      const frac = o ? (o.draw > 0 ? r2(ease((t - o.a) / o.draw) * 100) / 100 : 1) : 0;
+      if (frac !== g.shown) { for (const m of maps) m.getSource(id).setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: partial(g, frac) } }); g.shown = frac; }
+      if (op !== g.op) { for (const m of maps) { m.setPaintProperty(id, 'line-opacity', op); m.setPaintProperty(id + '_case', 'line-opacity', op * 0.75); } g.op = op; }
+      sig.push(id, frac, op);
+    }
+
+    const crowds = crowdTimes.filter((o) => t >= o.a && t < o.b);
+    if (crowds.length) {
+      const feats = crowds.flatMap((o) => crowdDots(o, t, fade(o, t, 0.6, 0.4)));
+      map.getSource('crowd').setData({ type: 'FeatureCollection', features: feats }); crowdShown = true;
+      sig.push('crowd', t.toFixed(3));
+    } else if (crowdShown) { map.getSource('crowd').setData({ type: 'FeatureCollection', features: [] }); crowdShown = false; }
+
+    // 3D view and the corner map
+    const run = viewRuns.find((r) => t >= r.a && t < r.b);
+    const vv = run ? r2(fade(run, t, run.joinPrev ? 1e-6 : 0.9, run.joinNext ? 1e-6 : 0.7)) : 0;
+    if (run) {
+      const M = metas[run.clip], spec = CLIPS[run.clip] || {}, idx = Math.min(M.frames - 1, Math.max(0, Math.round((t - run.a) / (run.b - run.a) * (M.frames - 1))));
+      const src = `/${VB}/splat/${run.clip}/f${String(idx).padStart(5, '0')}.jpg`;
+      if (src !== viewSrc) { viewImg.src = src; await viewImg.decode().catch(() => {}); viewSrc = src; }
+      viewEl.className = M.height > M.width ? 'portrait' : '';
+      if (viewTag.textContent !== (spec.label || '3D copy')) viewTag.textContent = spec.label || '3D copy';
+      const g = georefs[run.clip];
+      if (mini && g) {
+        if (trailOf !== run.clip) { mini.getSource('trail').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: g.path.map((q) => [q[1], q[0]]) } }); trailOf = run.clip; }
+        const p = pathAt(g, M.t[idx]), head = p.head + (spec.mini_turn || 0);
+        mini.jumpTo({ center: [p.lng, p.lat], zoom: spec.mini_zoom || 17, bearing: head });
+        const r = 140, ang = -head * Math.PI / 180;
+        northEl.style.left = (165 + r * Math.sin(ang)).toFixed(1) + 'px'; northEl.style.top = (165 - r * Math.cos(ang)).toFixed(1) + 'px';
+        sig.push(p.lat.toFixed(6), p.lng.toFixed(6), head.toFixed(1));
+      }
+      miniEl.style.opacity = mini && g ? vv : 0;
+      sig.push('view', idx);
+    } else miniEl.style.opacity = 0;
+    viewEl.style.opacity = vv; viewTag.style.opacity = vv;
+    capEl.classList.toggle('withmini', !!(run && mini && georefs[run.clip] && vv > 0));
+    sig.push('vv', vv);
+    for (const [id, p] of Object.entries(pinEls)) {
+      const o = active(pinTimes[id], t);
+      if (!o) { if (p.el.style.display !== 'none') p.el.style.display = 'none'; continue; }
+      const v = r2(fade(o, t)), pt = map.project(where[id]);
+      if (p.last !== o.label + o.pos) {
+        p.text.textContent = o.label; p.last = o.label + o.pos;
+        if (p.text.classList.contains('lab')) p.text.className = 'lab ' + o.pos + (p.small ? ' small' : '');
+      }
+      p.el.style.display = 'block';
+      p.el.style.opacity = v;
+      p.el.style.transform = `translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px) scale(${(0.75 + 0.25 * v).toFixed(3)})`;
+      let hv = 0;
+      if (p.ring) { const h = active(hiTimes[id], t); hv = h ? r2(fade(h, t, 0.3, 0.3)) : 0; p.ring.style.opacity = hv; }
+      sig.push(id, v, hv, o.label, o.pos);
+    }
+    for (const [file, el] of Object.entries(cardEls)) {
+      const o = photoTimes.find((x) => x.key === file && t >= x.a && t < x.b);
+      const v = o ? r2(fade(o, t, 0.4, 0.3)) : 0;
+      el.style.opacity = v; el.style.transform = `translateX(${((1 - v) * 40).toFixed(1)}px)`;
+      if (v) sig.push(file, v);
+    }
+    const c = active(capTimes, t), cv = c ? r2(fade(c, t, 0.25, 0.2)) : 0;
+    if (c && capEl.textContent !== c.text) capEl.textContent = c.text;
+    capEl.style.opacity = cv; sig.push('cap', c ? c.text.length : 0, cv);
+    const ch = active(chipTimes, t), chv = ch && ch.text ? r2(fade(ch, t, 0.3, 0.3)) : 0;
+    if (ch && chipEl.textContent !== ch.text) chipEl.textContent = ch.text;
+    chipEl.style.opacity = chv; sig.push('chip', ch ? ch.text : '', chv);
+    const bg = active(badgeTimes, t), bgv = bg ? r2(fade(bg, t, 0.3, 0.25)) : 0;
+    if (bg && badgeEl.textContent !== bg.text) { badgeEl.textContent = bg.text; badgeEl.style.background = tone(bg.text); }
+    badgeEl.style.opacity = bgv; sig.push('badge', bg ? bg.text.length : 0, bgv);
+    const cr = active(creditTimes, t), crv = cr ? r2(fade(cr, t, 0.6, 0.01)) : 0;
+    creditsEl.style.opacity = crv; sig.push('credits', crv);
+
+    await settle();
+    return sig.join('|');
+  };
+
+  await Promise.all(loads);
+  await document.fonts.ready;
+  await window.renderFrame(0);
+  window.ready = true;
+})().catch((e) => { window.failed = String(e && e.stack || e); });
+</script>
+</body>
+</html>

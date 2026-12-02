@@ -1,0 +1,10 @@
+{
+ "hooks": {
+  "SessionStart": [
+   {"hooks": [
+    {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/doctor.py\" --check || true"},
+    {"type": "command", "command": "echo 'Before working on a project, read its STATUS.md (projects/NAME/STATUS.md). Discuss first; act on go.'"}
+   ]}
+  ]
+ }
+}

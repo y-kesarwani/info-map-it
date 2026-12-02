@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>3D copy viewer</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-apple-system,Helvetica,Arial,sans-serif}
+#info{position:absolute;left:14px;top:12px;color:#fff;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:8px;font-size:15px;line-height:1.4}
+canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","@sparkjsdev/spark":"./node_modules/@sparkjsdev/spark/dist/spark.module.js"}}</script>
+</head><body><div id="info">Loading…</div>
+<script type="module">
+// Local viewer for a 3D copy (.ply). Open through the small local server:  SPLAT_DIR=projects/NAME/3d node tools/splat/viewer/serve.mjs
+//   ?ply=../out/NAME/file.ply&poses=../frames/NAME/poses.json
+// Mouse: drag to look around, scroll to move forward and back, right-drag to slide. Keys 1 and 2: step along the camera path.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
+const q = new URLSearchParams(location.search), info = document.getElementById('info');
+try {
+  const poses = await (await fetch(q.get('poses'))).json();
+  const w = innerWidth, h = innerHeight, p0 = poses[0];
+  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+  renderer.setSize(w, h); document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const fov = 2 * Math.atan(p0.h / (2 * p0.f)) * 180 / Math.PI;
+  const camera = new THREE.PerspectiveCamera(fov, w / h, 0.01, 2000);
+  scene.add(new SparkRenderer({ renderer }));          // Spark needs its own renderer object in the scene
+  const splat = new SplatMesh({ url: q.get('ply') });
+  scene.add(splat);
+  await splat.initialized;
+  window.splat = splat; window.camera = camera; window.THREE = THREE;
+  const flip = new THREE.Matrix4().makeScale(1, -1, -1);          // COLMAP camera looks along +Z with Y down; three.js the opposite
+  const mats = poses.map((p) => new THREE.Matrix4().fromArray(p.c2w).transpose().multiply(flip));
+  let P = mats.map((m) => new THREE.Vector3().setFromMatrixPosition(m));
+  let Q = mats.map((m) => new THREE.Quaternion().setFromRotationMatrix(m));
+  // ?smooth=K: average each camera position and turn with its K neighbours on each side (calmer fly-throughs)
+  const K = Number(q.get('smooth') || 0);
+  if (K > 0) {
+    const P2 = P.map((_, i) => { const v = new THREE.Vector3(); let n = 0; for (let j = Math.max(0, i - K); j <= Math.min(P.length - 1, i + K); j++) { v.add(P[j]); n++; } return v.multiplyScalar(1 / n); });
+    const Q2 = Q.map((q0, i) => { const s = [0, 0, 0, 0]; for (let j = Math.max(0, i - K); j <= Math.min(Q.length - 1, i + K); j++) { const qj = Q[j], d = qj.dot(q0) < 0 ? -1 : 1; s[0] += qj.x * d; s[1] += qj.y * d; s[2] += qj.z * d; s[3] += qj.w * d; } return new THREE.Quaternion(s[0], s[1], s[2], s[3]).normalize(); });
+    P = P2; Q = Q2;
+  }
+  const step = P.length > 1 ? P[0].distanceTo(P[P.length - 1]) / (P.length - 1) : 1;
+  // a view at position t along the camera path (0..n-1, fractions allowed), moved sideways/up/back by multiples of one step
+  window.setView = (t, side = 0, up = 0, back = 0, yaw = 0) => {
+    const i = Math.max(0, Math.min(P.length - 2, Math.floor(t))), k = Math.max(0, Math.min(1, t - i));
+    camera.position.lerpVectors(P[i], P[i + 1] || P[i], k);
+    camera.quaternion.slerpQuaternions(Q[i], Q[i + 1] || Q[i], k);
+    camera.translateX(side * step); camera.translateY(up * step); camera.translateZ(back * step);
+    camera.rotateY(yaw * Math.PI / 180);
+    camera.updateMatrixWorld();
+  };
+  window.frames = P.length;
+  let auto = true;
+  const controls = new OrbitControls(camera, renderer.domElement);
+  window.setView(Math.floor(P.length / 2));
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  controls.target.copy(camera.position).addScaledVector(fwd, step * 6);
+  if (q.get('still')) { controls.enabled = false; auto = false; }
+  let cur = Math.floor(P.length / 2);
+  addEventListener('keydown', (e) => { if (e.key === '1' || e.key === '2') { cur = Math.max(0, Math.min(P.length - 1, cur + (e.key === '2' ? 1 : -1))); window.setView(cur);
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); controls.target.copy(camera.position).addScaledVector(f, step * 6); } });
+  renderer.setAnimationLoop(() => { if (auto) controls.update(); renderer.render(scene, camera); window.drawn = (window.drawn || 0) + 1; });
+  info.textContent = q.get('still') ? '' : 'Drag: look around. Scroll: move. Keys 1 and 2: step along the camera path.';
+  if (q.get('still')) info.style.display = 'none';
+  window.ready = true;
+} catch (e) { info.textContent = 'Could not load: ' + e.message; window.failed = String(e && e.stack || e); }
+</script></body></html>
