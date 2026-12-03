@@ -103,7 +103,7 @@ def main():
     timeline = {k: story[k] for k in ("title", "fps", "width", "height", "cams", "pins", "lines", "routes")}
     if story.get("credits_html"):
         timeline["credits_html"] = story["credits_html"]
-    for k in ("buildings3d", "clips"):       # passed on to the renderer
+    for k in ("buildings3d", "clips", "internal_only"):       # passed on to the renderer
         if story.get(k):
             timeline[k] = story[k]
     timeline["total"] = round(total, 3)

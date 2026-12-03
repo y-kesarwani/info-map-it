@@ -146,7 +146,7 @@ def main():
 
     clips_out, notes = {}, []
 
-    def prepare_clip(ci, path):
+    def prepare_clip(ci, path, j=0):
         """Cut a fly-through video into pictures the renderer plays. Returns the clip name, or None."""
         src = Path(path)
         if not src.is_absolute():
@@ -157,7 +157,7 @@ def main():
         if shutil.which("ffmpeg") is None:
             notes.append(f"chapter {ci + 1}: ffmpeg is missing, using the 3D map view instead")
             return None
-        name = f"street_{ci + 1}"
+        name = f"street_{ci + 1}" + (f"_{j + 1}" if j else "")
         d = pdir / "build" / name_of_video / "splat" / name
         if d.exists():
             for f in d.glob("f*.jpg"):
@@ -186,11 +186,15 @@ def main():
         view = ch.get("view")
         draft_ok = bool(ch.get("allow_drafts"))
         no_photo_ok = set(ch.get("allow_no_photo", []))
-        clip_name = None
+        clip_names = []      # (pin id or None, clip name): every street copy this chapter can play
         if view == "street":
-            clip_name = prepare_clip(ci, ch["clip"]) if ch.get("clip") else None
-            if clip_name is None:
-                if not ch.get("clip"):
+            srcs = list((ch.get("clips") or {}).items()) or ([(None, ch["clip"])] if ch.get("clip") else [])
+            for j, (cpid, path) in enumerate(srcs):
+                cname = prepare_clip(ci, path, j)
+                if cname:
+                    clip_names.append((cpid, cname))
+            if not clip_names:
+                if not srcs:
                     notes.append(f"chapter {ci + 1}: view street but no clip, using the 3D map view instead")
                 view = "3d"
         for sid in ch.get("show", []):
@@ -237,9 +241,12 @@ def main():
         for k, f in enumerate(said or [None]):
             b = {"scene": ch.get("title", "")}
             # street chapter: the first line shows WHERE on the 3D map, the street copy plays from the second line
-            on_clip = bool(clip_name) and (k > 0 or len(said) <= 1)
+            # a line about a place with its own street copy plays that copy; other lines take turns
+            on_clip = bool(clip_names) and (k > 0 or len(said) <= 1)
             if on_clip:
-                b["view"] = {"clip": clip_name}
+                fpins = (f or {}).get("pins", [])
+                own = [cn for cp, cn in clip_names if cp in fpins]
+                b["view"] = {"clip": own[0] if own else clip_names[max(k - 1, 0) % len(clip_names)][1]}
             if k > 0 and view == "3d":      # slow turn, and zoom in on this step's places or out a little
                 base = cams[f"c{ci}"]
                 fp = [(pins[x]["lat"], pins[x]["lng"]) for x in f.get("pins", []) if x in pins]
@@ -300,6 +307,9 @@ def main():
         story["buildings3d"] = True
     if clips_out:
         story["clips"] = clips_out
+    if project.get("internal_only"):
+        story["internal_only"] = True
+        print("note: internal use only (project.json): every frame carries the tag; name the video file *_internal.mp4")
     out = pdir / "build" / name
     out.mkdir(parents=True, exist_ok=True)
     save_json(out / "story.json", story)

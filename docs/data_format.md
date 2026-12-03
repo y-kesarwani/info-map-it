@@ -60,7 +60,11 @@ New in v2 (optional keys):
 - Top level `"buildings3d": true`: the renderer draws 3D buildings (free OpenStreetMap vector tiles).
 - Per chapter `"view"`: `"3d"` (pitched map, zoom in and out), `"flat"` (straight down, for places
   that are not sure) or `"street"` with `"clip": "3d/<pin_id>/fly.mp4"` (a street 3D fly-through).
-  A street chapter shows its first line on the 3D map, then plays the clip.
+  A street chapter shows its first line on the 3D map, then plays the clip. With several places
+  that have a copy: `"clips": {"p_gate": "3d/p_gate/fly.mp4", ...}`; a line about a place plays
+  its own copy, other lines take turns.
+- project.json `"internal_only": true`: footage not under Creative Commons was used; every frame
+  carries an "Internal use only" tag.
 - Per chapter `"say_text": ["..."]`: free lines said as they are (open questions); not facts.
 - Per chapter `"allow_drafts": true`: this chapter may show draft places (otherwise drafts stop the build).
 - Per chapter `"allow_no_photo": ["p_x"]`: these places are named without a picture; the video says so.

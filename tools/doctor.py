@@ -44,10 +44,19 @@ def pil_ok():
         return False
 
 
+def pillow_cmd():
+    """Homebrew's Python refuses pip installs (PEP 668, 'externally managed'): use brew there."""
+    import sysconfig
+    managed = (Path(sysconfig.get_paths()["stdlib"]) / "EXTERNALLY-MANAGED").exists()
+    if managed and sys.prefix.startswith(("/opt/homebrew", "/usr/local")):
+        return "brew install pillow"
+    return f"{sys.executable} -m pip install --user Pillow"
+
+
 # (name, what it is for, check, install command, needed?)
 CHECKS = [
     ("python 3.9+", "runs every tool", lambda: sys.version_info >= (3, 9), "xcode-select --install", True),
-    ("Pillow", "photos and pictures", pil_ok, f"{sys.executable} -m pip install --user Pillow", True),
+    ("Pillow", "photos and pictures", pil_ok, pillow_cmd(), True),
     ("Homebrew", "installs the other tools", lambda: has("brew"),
      '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"', True),
     ("exiftool", "reads place, direction and time from photos and videos", lambda: has("exiftool"), "brew install exiftool", True),
