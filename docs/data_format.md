@@ -55,3 +55,42 @@ renderer uses `[lng, lat]`.
 ```
 
 Videos with the same `set` must not share a fact (`tools/check_repeats.py`).
+
+New in v2 (optional keys):
+- Top level `"buildings3d": true`: the renderer draws 3D buildings (free OpenStreetMap vector tiles).
+- Per chapter `"view"`: `"3d"` (pitched map, zoom in and out), `"flat"` (straight down, for places
+  that are not sure) or `"street"` with `"clip": "3d/<pin_id>/fly.mp4"` (a street 3D fly-through).
+  A street chapter shows its first line on the 3D map, then plays the clip.
+- Per chapter `"say_text": ["..."]`: free lines said as they are (open questions); not facts.
+- Per chapter `"allow_drafts": true`: this chapter may show draft places (otherwise drafts stop the build).
+- Per chapter `"allow_no_photo": ["p_x"]`: these places are named without a picture; the video says so.
+- `tools/auto_chapters.py` writes `videos/story.json` this way from the research board.
+
+## research_board.json (the research to-do list)
+
+```json
+{"place": "...", "purpose": "...", "date": "", "lenses": ["traffic", "safety"],
+ "budget": {"rounds": 3, "searches": 60, "minutes": 30},
+ "rounds": [{"n": 1, "started": "HH:MM", "ended": "HH:MM", "searches": 14, "note": "..."}],
+ "topics": [{"id": "t_parking", "lens": "traffic", "question": "Where can cars park, and how many?",
+             "status": "open", "facts": ["f_..."], "pins": ["p_..."], "note": ""}]}
+```
+
+- Core topics (always): `t_where`, `t_getting_in`, `t_inside` (lens `core`). The rest are added by
+  Claude for the place and purpose, and by each add-on skill (`lens-*`).
+- `status` is worked out from the linked facts: `checked` (a linked fact is `sure`), `likely`,
+  `open`; or set to `not found` by hand with a note of what was searched.
+- Change it only with `tools/research_board.py`.
+
+## Keys written by the OpenStreetMap tools
+
+- `project.json`: `boundary` (`[[lat, lng], ...]`), `boundary_from`, `centre_from` (by `find_place.py`).
+- Pins, lines and areas from `osm_parts.py`: `kind: "osm"` (pins), `group`, `draft: true`,
+  `how_sure: "likely"`, `osm_tags` (a few copied tags), sources with `"osm": "way/123"`.
+  Nearby help pins also have `distance_m` (straight line from the centre).
+- Draft lines and areas go in the map's Drafts folder, hidden until switched on.
+
+## project.json voice (optional)
+
+`"voice": "clone"` with `"voice_cmd": "<command>"` uses the owner's own voice: the command is called
+as `<command> "<text>" OUT.wav` for each line. Without it, the Mac `say` voice is used.

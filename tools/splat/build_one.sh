@@ -15,5 +15,6 @@ N=$(echo "$R" | sed -E 's/.*RESULT: ([0-9]+) of ([0-9]+).*/\1/'); M=$(echo "$R" 
 if [ -z "$N" ] || [ $((N * 2)) -lt "${M:-1}" ]; then echo "$NAME: too few frames placed, build skipped"; exit 2; fi
 D="frames/$NAME/undist"
 python3 "$T/boxmask.py" "$D" "$BOX" >/dev/null && "$T/venv/bin/python" "$T/poses.py" "$D" >/dev/null
-"$T/brush/brush_app" "$D" --total-steps 15000 --max-resolution 1280 --max-splats 2500000 --eval-every 100000 --export-every 15000 --export-path "out/$NAME" --export-name "${NAME}_{iter}.ply" > "out/$NAME/train.log" 2>&1
+# STEPS=7000 for a quick build inside a normal run (about 6 min); 15000 (default) for full quality (about 25 min)
+"$T/brush/brush_app" "$D" --total-steps "${STEPS:-15000}" --max-resolution 1280 --max-splats 2500000 --eval-every 100000 --export-every "${STEPS:-15000}" --export-path "out/$NAME" --export-name "${NAME}_{iter}.ply" > "out/$NAME/train.log" 2>&1
 ls -la "out/$NAME" | grep ply | awk '{print int($5/1e6)" MB", $9}'; date "+%H:%M"

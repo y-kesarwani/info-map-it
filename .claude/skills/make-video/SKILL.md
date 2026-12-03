@@ -1,12 +1,24 @@
 ---
 name: make-video
-description: Make 2 or 3 short narrated map videos from the facts in data.json, using short chapter lists. Use for "make a video", "make the videos", "change the video", or when the start skill reaches this step.
+description: Make the narrated story video (default, one 2-3 min video from the research board) or 2-3 short videos from chapter lists. Use for "make a video", "tell me in a video", "make the videos", "change the video", or when the start skill reaches this step.
 ---
 
-# Make short videos
+# Make videos
 
 Facts live ONCE in `data.json`. A video is only a short chapter list. People do not watch long
-videos: aim for 2 or 3 videos, each under 3 minutes.
+videos: each video stays under 3 minutes.
+
+**Default: one story video.** `python3 tools/auto_chapters.py NAME` writes `videos/story.json`
+(where it is -> getting in -> inside -> one chapter per add-on -> still not known) and
+`summary.md`. Views mix by themselves: 3D map with 3D buildings and zoom in/out for checked
+places, a street 3D clip where `make-3d` made one, a flat map for places that are not sure.
+Then go to step 3 below with VIDEO = `story`.
+
+**Narrator voice:** the Mac voice by default (fast). The owner's own voice is optional:
+`project.json` `"voice": "clone"` with a `"voice_cmd"` (see `docs/data_format.md`); it is
+slower and makes the video about 12% longer.
+
+**More than one video** (only when the owner asks):
 
 1. **Plan with the owner.** Propose 2 or 3 videos, each with 2 to 4 chapters, and which facts go
    where. Each fact in ONE video only. Wait for "go".

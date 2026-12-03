@@ -186,35 +186,56 @@ class Builder:
         drafts = [x for x in d["pins"] if x.get("draft")]
         k += self.pins_folder("1. Places", checked, balloon)
 
-        if d["lines"]:
+        def line_mark(ln):
+            kind = ln.get("kind") if ln.get("kind") in LINE_STYLES else "default"
+            name = ln["name"] + ("" if sure_of(ln) == "sure" else f" ({sure_of(ln)})")
+            body = f"<p>{esc(ln.get('note', ''))}</p><p><i>{SURE_TEXT[sure_of(ln)]}</i></p>" + sources_html(ln)
+            return (f"<Placemark><name>{esc(name)}</name><styleUrl>#line_{kind}</styleUrl>"
+                    f"<description><![CDATA[{body}]]></description><LineString><tessellate>1</tessellate>"
+                    f"<coordinates>{coords(ln['coords'])}</coordinates></LineString></Placemark>")
+
+        def area_mark(ar):
+            if ar.get("shape") == "circle":
+                ring = [destination(tuple(ar["center"]), b, ar["radius"]) for b in range(0, 361, 6)]
+            else:
+                ring = [tuple(x) for x in ar["coords"]]
+                if ring[0] != ring[-1]:
+                    ring.append(ring[0])
+            kind = ar.get("kind") if ar.get("kind") in AREA_STYLES else "default"
+            body = f"<p>{esc(ar.get('note', ''))}</p><p><i>{SURE_TEXT[sure_of(ar)]}</i></p>" + sources_html(ar)
+            return (f"<Placemark><name>{esc(ar['name'])}</name><styleUrl>#area_{kind}</styleUrl>"
+                    f"<description><![CDATA[{body}]]></description><Polygon><tessellate>1</tessellate><outerBoundaryIs>"
+                    f"<LinearRing><coordinates>{coords(ring)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>")
+
+        lines_ok = [x for x in d["lines"] if not x.get("draft")]
+        lines_draft = [x for x in d["lines"] if x.get("draft")]
+        areas_ok = [x for x in d["areas"] if not x.get("draft")]
+        areas_draft = [x for x in d["areas"] if x.get("draft")]
+
+        if lines_ok:
             k.append("<Folder><name>2. Lines</name><open>1</open>")
-            for ln in d["lines"]:
-                kind = ln.get("kind") if ln.get("kind") in LINE_STYLES else "default"
-                name = ln["name"] + ("" if sure_of(ln) == "sure" else f" ({sure_of(ln)})")
-                body = f"<p>{esc(ln.get('note', ''))}</p><p><i>{SURE_TEXT[sure_of(ln)]}</i></p>" + sources_html(ln)
-                k.append(f"<Placemark><name>{esc(name)}</name><styleUrl>#line_{kind}</styleUrl>"
-                         f"<description><![CDATA[{body}]]></description><LineString><tessellate>1</tessellate>"
-                         f"<coordinates>{coords(ln['coords'])}</coordinates></LineString></Placemark>")
+            k += [line_mark(x) for x in lines_ok]
             k.append("</Folder>")
 
-        if d["areas"]:
+        if areas_ok:
             k.append("<Folder><name>3. Areas</name><open>1</open>")
-            for ar in d["areas"]:
-                if ar.get("shape") == "circle":
-                    ring = [destination(tuple(ar["center"]), b, ar["radius"]) for b in range(0, 361, 6)]
-                else:
-                    ring = [tuple(x) for x in ar["coords"]]
-                    if ring[0] != ring[-1]:
-                        ring.append(ring[0])
-                kind = ar.get("kind") if ar.get("kind") in AREA_STYLES else "default"
-                body = f"<p>{esc(ar.get('note', ''))}</p><p><i>{SURE_TEXT[sure_of(ar)]}</i></p>" + sources_html(ar)
-                k.append(f"<Placemark><name>{esc(ar['name'])}</name><styleUrl>#area_{kind}</styleUrl>"
-                         f"<description><![CDATA[{body}]]></description><Polygon><tessellate>1</tessellate><outerBoundaryIs>"
-                         f"<LinearRing><coordinates>{coords(ring)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>")
+            k += [area_mark(x) for x in areas_ok]
             k.append("</Folder>")
 
-        if drafts:
-            k += self.pins_folder("4. Drafts (not checked yet)", drafts, balloon, open_=False)
+        if drafts or lines_draft or areas_draft:
+            # Drafts are kept apart and closed. Draft lines and areas start hidden so they do not crowd the map.
+            k.append("<Folder><name>4. Drafts (not checked yet)</name><open>0</open>")
+            if drafts:
+                k += self.pins_folder("Draft places", drafts, balloon, open_=False)
+            if lines_draft:
+                k.append("<Folder><name>Draft lines</name><visibility>0</visibility>")
+                k += [line_mark(x).replace("<Placemark>", "<Placemark><visibility>0</visibility>", 1) for x in lines_draft]
+                k.append("</Folder>")
+            if areas_draft:
+                k.append("<Folder><name>Draft areas</name><visibility>0</visibility>")
+                k += [area_mark(x).replace("<Placemark>", "<Placemark><visibility>0</visibility>", 1) for x in areas_draft]
+                k.append("</Folder>")
+            k.append("</Folder>")
         k.append("</Document></kml>")
         doc = "\n".join(k)
         try:
