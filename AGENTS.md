@@ -52,7 +52,7 @@ Use the `start` skill. Its steps are the other skills:
 `setup` -> find the place (`find_place.py`, `osm_parts.py`) -> research board -> `research` in
 rounds (with the `lens-*` add-ons it switches on, and `intake` when there is field material)
 -> `check-place` -> `build-map` (owner checks) -> summary + `make-video` story (owner checks)
--> `review` -> `wrap-up`. `checkpoint` after every step. `make-3d` for one street 3D spot,
+-> `review` -> `wrap-up`. `checkpoint` after every step. `make-3d` for every spot with usable street footage,
 `social` only when the user asks.
 
 The data format is in `docs/data_format.md`. Lessons from earlier work are in `docs/lessons.md`.
@@ -63,8 +63,9 @@ Read them before a big job.
 - Positions: OpenStreetMap, or Google Maps (the `!3d..!4d..` numbers in the address; `tools/where.py`).
 - Street View and Apple Look Around: screenshots for checking inside the team only. Never store
   them in bulk. Never build 3D from them. Both companies' terms forbid it.
-- Street 3D: the team's own or Creative Commons footage. Other public YouTube only for internal
-  use, and the video is then marked "Internal use only".
+- Street 3D: from the team's own videos or any public YouTube video, best footage first, each
+  credited. If any of it is not Creative Commons, set `"internal_only": true` in project.json: the
+  video then carries an "Internal use only" tag.
 - Photos in videos: the team's own, free-licence (credited), or screenshots the owner supplies.
   Never copy photos other people uploaded to Google Maps.
 - X/Twitter is a good source, but only read slowly and by hand by a person. Never scripted.

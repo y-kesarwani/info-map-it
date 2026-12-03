@@ -213,7 +213,8 @@ def main():
                 places.append(areas[i])
         shown_pins = [i for i in show if i in pins]
         places += [pins[i] for i in shown_pins]
-        clip_pin = next((i for i in shown_pins if fly(i)), None)
+        clip_pins = [i for i in shown_pins if fly(i)]      # every place here with a street 3D copy
+        clip_pin = clip_pins[0] if clip_pins else None
         if clip_pin:
             view = "street"
         elif not places or all(p.get("how_sure", "not sure") == "not sure" for p in places):
@@ -223,6 +224,7 @@ def main():
         ch = {"title": f"{len(out_chapters) + 1}. {c['title']}", "show": show, "say": c["facts"], "view": view}
         if clip_pin:
             ch["clip"] = f"3d/{clip_pin}/fly.mp4"
+            ch["clips"] = {p: f"3d/{p}/fly.mp4" for p in clip_pins}
         if no_photo:
             ch["allow_no_photo"] = no_photo
         out_chapters.append(ch)

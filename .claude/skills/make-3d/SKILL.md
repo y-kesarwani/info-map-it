@@ -1,21 +1,29 @@
 ---
 name: make-3d
-description: Build a street 3D copy (Gaussian splat) of one key spot from a slow video, on this laptop, for the story video. Use when the start skill picks a 3D spot, or the user asks for 3D, "3D copy", "splat", or "walk around the place".
+description: Build street 3D copies (Gaussian splats) of the key spots from public or team videos, on this laptop, for the story video. Use when the start skill finds street footage, or the user asks for 3D, "3D copy", "splat", "more street view", or "walk around the place".
 ---
 
-# Make a street 3D copy of one spot
+# Make street 3D copies
 
-Read `docs/3d_recipe.md` first. It takes about 15 to 20 extra minutes per spot when started
-during research (35 to 45 minutes on its own) and uses the GPU. One build at a time. In a
-normal run: at most 1 spot. Say so before starting.
+Read `docs/3d_recipe.md` first. **More is better:** build a copy for every key spot that has usable
+footage (gate, entrance road, main building, ground, parking). Each quick build (`STEPS=7000`) takes
+about 7 to 10 minutes on the GPU, one build at a time, started during research. Say the count and
+the extra minutes before starting ("4 spots, about 35 extra minutes"); the user can say fewer.
 
-**Which footage:**
-1. The team's own videos, then YouTube videos marked **Creative Commons** (`youtube.py search
-   ... --cc-only`). Credit them in the video.
-2. Any other public YouTube video is allowed only for **internal use**: then the story video
-   gets the title card "Internal use only" and `_internal` in its file name, and it must not
-   be posted publicly. Tell the owner.
-3. Never from Street View, Apple Look Around or other people's photos (their terms forbid it).
+**Which footage:** the best footage wins, whatever its licence.
+1. The team's own videos.
+2. Any public YouTube video or Short (`youtube.py search`; walk-throughs, campus tours, drives,
+   drone shots). Best: slow, steady, the place kept in the middle. Credit every video used
+   (channel, title, link) in `project.json` `credits`.
+3. If any footage is not Creative Commons, set `"internal_only": true` in `project.json`: the video
+   then carries an "Internal use only" tag on every frame; name the file `*_internal.mp4`. Tell the
+   owner in one line. This keeps the team safe if a clip is ever posted publicly; it does not
+   limit what is built.
+4. Not from Street View or Apple Look Around (their terms forbid copying; use them only to check).
+
+**Finding footage:** search each key place by name plus "walk", "tour", "drive", "gate", "drone"
+(`youtube.py search NAME "..." --n 8`). Look at a contact sheet (one frame every 20 s) to find the
+steady parts. One video can give several spots (different time ranges).
 
 The finished fly-through goes to `projects/NAME/3d/<pin_id>/fly.mp4`; `auto_chapters.py` then
 uses it as a street chapter for that place.

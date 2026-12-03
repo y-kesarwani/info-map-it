@@ -22,7 +22,8 @@ From what the user typed, take out:
 ## 2. Plan in a few lines and wait for "go"
 
 Say: the place you understood, the add-ons you will switch on, and the time. Default run: about
-45 minutes, or about 1 hour with one street 3D spot. Pick add-ons (skills `lens-*`) from the line:
+45 minutes, plus about 7 to 10 minutes for each street 3D spot (as many as have usable footage;
+say the number). Pick add-ons (skills `lens-*`) from the line:
 
 | If the line mentions... | switch on |
 |---|---|
@@ -69,8 +70,9 @@ next research round.
 
 1. `python3 tools/auto_chapters.py NAME` - writes `summary.md` and `videos/story.json`.
    Show the summary. It must list what was NOT found as plainly as what was found.
-2. Street 3D (optional, 1 spot): if research found good footage of a key spot, run the
-   `make-3d` skill for it during research, not after.
+2. Street 3D (every spot with usable footage): as soon as research finds street footage of a
+   key place (any public YouTube video, or the team's), run the `make-3d` skill for it, during
+   research, not after. Each finished copy plays in the chapter that shows its place.
 3. `make-video` skill for `story`: stills first (**stop 2**: the owner looks), then the render.
    One story video, 2 to 3 minutes, with a narrator voice. More videos only if the owner asks.
 

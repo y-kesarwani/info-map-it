@@ -279,6 +279,13 @@
       else throw new Error('no tiles in the answer');
     } catch (e) { console.warn('WARNING: 3D buildings could not load, rendering without them:', String(e)); }
   }
+  if (T.internal_only) {   // uses footage under the normal YouTube licence: a tag on every frame
+    const tag = document.createElement('div');
+    tag.textContent = 'Internal use only';
+    tag.style.cssText = 'position:absolute;top:16px;right:16px;z-index:60;background:#b91c1c;color:#fff;' +
+      'font:600 18px -apple-system,Helvetica,sans-serif;padding:5px 12px;border-radius:6px;';
+    document.body.appendChild(tag);
+  }
   if (b3dTiles) {
     document.getElementById('attr').innerHTML += ' &nbsp;|&nbsp; ' + B3D_ATTR;
     creditsEl.innerHTML += `<p><b>3D buildings:</b> OpenFreeMap, &copy; OpenMapTiles, data from OpenStreetMap contributors.</p>`;

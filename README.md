@@ -23,7 +23,7 @@ Everything is made on your Mac. Your projects are never uploaded.
    - `I have photos from the field` (it asks for the files)
 
    More context gives sharper results, but one line is enough. A normal run takes about 45
-   minutes (about 1 hour with a street 3D view of one spot).
+   minutes, plus about 7 to 10 minutes for each street 3D spot it finds footage for.
 
 **Add-ons** switch on by themselves from your line, or ask for them: crowd, traffic and parking,
 safety, airspace (drones), events and calendar, weather. They are skills in `.claude/skills/lens-*`;
