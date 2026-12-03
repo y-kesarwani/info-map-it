@@ -4,6 +4,11 @@
 //   node tools/render/render.mjs PROJECT VIDEO --stills 2,8,15    only still pictures at these seconds -> PROJECT/build/VIDEO/stills/
 //   node tools/render/render.mjs PROJECT VIDEO --from 10 --to 20  only this part (no sound), for a quick check
 //   node tools/render/render.mjs PROJECT VIDEO --out name.mp4     choose the output file name
+//   node tools/render/render.mjs PROJECT VIDEO --buildings3d      3D buildings for the whole video (put flags after
+//                                                                 PROJECT VIDEO). A story can also ask for them itself:
+//                                                                 "buildings3d": true at the top, or in one step.
+//   3D buildings come from OpenFreeMap (free, no key; credit line added). If they fail to load, the video is
+//   made without them and a warning is printed.
 //
 // Run tools/make_story.py and tools/make_audio.py first. Needs Google Chrome and `npm install` in tools/render.
 // Satellite pictures come from Esri World Imagery over the internet (only map tiles are fetched; nothing is sent
@@ -22,8 +27,9 @@ const REPO = resolve(HERE, '..', '..');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 const args = process.argv.slice(2);
-const pos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
-if (pos.length < 2) { console.error('use: node tools/render/render.mjs PROJECT VIDEO [--stills 2,8] [--from S --to S] [--out NAME.mp4]'); process.exit(2); }
+const FLAGS = ['--buildings3d'];          // flags that take no value
+const pos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !FLAGS.includes(args[i - 1])));
+if (pos.length < 2) { console.error('use: node tools/render/render.mjs PROJECT VIDEO [--stills 2,8] [--from S --to S] [--out NAME.mp4] [--buildings3d]'); process.exit(2); }
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : fallback; };
 let ROOT = resolve(pos[0]);
 if (!existsSync(join(ROOT, 'project.json'))) ROOT = join(REPO, 'projects', pos[0]);
@@ -63,7 +69,9 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
-await page.goto(`http://127.0.0.1:${port}/_r/page.html?b=${encodeURIComponent('build/' + VIDEO)}`, { waitUntil: 'load' });
+page.on('console', (m) => { if (m.type() === 'warn' && m.text().startsWith('WARNING')) console.warn(m.text()); });
+const b3d = args.includes('--buildings3d') ? '&b3d=1' : '';
+await page.goto(`http://127.0.0.1:${port}/_r/page.html?b=${encodeURIComponent('build/' + VIDEO)}${b3d}`, { waitUntil: 'load' });
 await page.waitForFunction('window.ready === true || window.failed', { timeout: 120000 });
 const failed = await page.evaluate('window.failed');
 if (failed) { console.error('page failed:', failed); await browser.close(); server.close(); process.exit(1); }

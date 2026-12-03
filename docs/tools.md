@@ -9,6 +9,13 @@ All tools are free and run on the laptop. Python tools work with Python 3.9 or n
 |---|---|
 | `tools/doctor.py` | checks the Mac has every tool; `--install` installs, asking before each; `--check` is the short session-start line |
 | `tools/new_project.py` | makes `projects/NAME/` with project.json, empty data.json, inbox/, STATUS.md |
+| `tools/find_place.py "PLACE"` | a place name -> position and boundary from OpenStreetMap; `--project NAME --pick N` sets up the project |
+| `tools/osm_parts.py PROJECT` | gates, buildings, courts, parking, roads inside the place -> draft pins; `--extra police,hospital,...` finds nearby help |
+| `tools/research_board.py` | the research to-do list: topics, status (checked / likely / not found), rounds and budget; `gaps` shows what is left |
+| `tools/merge_findings.py PROJECT FILE...` | adds a research helper's findings file (facts, places, not found) to data.json and links them on the board; never overwrites; new places start as drafts |
+| `tools/youtube.py` | YouTube and Shorts without login: `search` (with upload day and licence; `--cc-only`), `captions` with seconds, `listen`, `fetch` a video or a part; slow pacing; on a block it stops and says to ask the user; login only with `--cookies-from-browser`. yt-dlp path can be set with `YTDLP` |
+| `tools/listen.py FILE` | speech to text on the laptop (whisper), for any video or voice note. Model path can be set with `WHISPER_MODEL` |
+| `tools/auto_chapters.py PROJECT` | research board + data -> `summary.md` and the story video's chapter list |
 | `tools/intake.py PROJECT` | reads inbox/: photos and videos -> draft pins (place, direction, time, phone); voice -> text; documents -> "read first"; no place -> "needs a place". `--place FILE=LAT,LNG` places a file by hand |
 | `tools/where.py` | position from a Google Maps link (`!3d!4d`), links to check a spot, distance between two positions (AGREE / DISAGREE) |
 | `tools/digipin.py` | DIGIPIN (India Post's open 4 m grid code) to and from lat,lng. Tested against the official example |
@@ -38,7 +45,8 @@ All need `SPLAT_DIR=projects/NAME/3d`. See `docs/3d_recipe.md`.
 | Mac `say` voice | free | comes with macOS |
 | Google Earth Pro | free | desktop app |
 | Satellite pictures in videos | free to use with credit | Esri World Imagery tiles. Keep the credit line "Esri, Maxar, Earthstar Geographics". |
-| OpenStreetMap | free | credit "OpenStreetMap contributors" when its data is shown |
+| OpenStreetMap | free | credit "OpenStreetMap contributors" when its data is shown. Search (Nominatim): at most 1 request a second. Overpass: one query per run |
+| YouTube | free, no login | yt-dlp on the laptop; slow pacing; login only with the user's yes |
 | Mappls (an Indian map service) | dropped | not free |
 | Google Street View, Apple Look Around | free to look at | checking only; no bulk storing, no 3D from them |
 

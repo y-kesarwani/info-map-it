@@ -11,7 +11,7 @@ What it does with each kind of file:
              Photos taken within --merge metres of each other join one pin.
   videos     first GPS point (iPhone or Android) and time -> a draft pin; one frame is saved as its picture;
              the sound is turned into text with whisper (unless --no-transcribe).
-  voice      audio files -> text in transcripts/.
+  voice      audio files -> text in transcripts/ (tools/listen.py, with times in seconds).
   documents  pdf, docx, txt and others -> the "to read first" list. Read them BEFORE any research.
   no place   files with no location -> the "needs a place" list. Find the place by hand, then use --place.
 
@@ -30,13 +30,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import die, distance, load_data, load_json, project_dir, save_json  # noqa: E402
 import digipin  # noqa: E402
+import listen  # noqa: E402
 
 PHOTO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".tif", ".tiff"}
 VIDEO = {".mp4", ".mov", ".m4v", ".3gp", ".mkv", ".avi"}
 AUDIO = {".m4a", ".mp3", ".wav", ".aac", ".ogg", ".opus", ".amr", ".caf", ".aiff"}
 DOCS = {".pdf", ".docx", ".doc", ".txt", ".md", ".pptx", ".ppt", ".xlsx", ".xls", ".csv", ".pages", ".key", ".numbers", ".rtf"}
 WHATSAPP = re.compile(r"^(IMG|VID|AUD|PTT)-(\d{8})-WA\d+", re.I)
-WHISPER_MODEL = Path.home() / ".cache" / "whisper-cpp" / "ggml-large-v3-turbo-q5_0.bin"
 
 
 def slug(text):
@@ -121,23 +121,8 @@ def video_frame(src, dest):
 
 
 def transcribe(src, out_dir, language):
-    """Speech to text with whisper-cpp. Returns the text file, or None."""
-    if not shutil.which("whisper-cli") or not WHISPER_MODEL.exists():
-        print("  (no whisper-cli or model: transcript skipped. See the setup skill.)")
-        return None
-    out_dir.mkdir(exist_ok=True)
-    wav = out_dir / (src.stem + ".16k.wav")
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-ar", "16000", "-ac", "1", str(wav)])
-    if r.returncode != 0 or not wav.exists():
-        return None
-    base = out_dir / src.stem
-    cmd = ["whisper-cli", "-m", str(WHISPER_MODEL), "-f", str(wav), "-otxt", "-of", str(base), "-np"]
-    if language and language != "auto":
-        cmd += ["-l", language]
-    subprocess.run(cmd, capture_output=True)
-    wav.unlink()
-    txt = base.with_suffix(".txt")
-    return txt if txt.exists() else None
+    """Speech to text with tools/listen.py (whisper-cpp). Returns the text file, or None."""
+    return listen.transcribe(src, Path(out_dir) / (src.stem + ".txt"), language or "auto")
 
 
 def new_pin(data, pid_base, name, lat, lng, how_sure, source):

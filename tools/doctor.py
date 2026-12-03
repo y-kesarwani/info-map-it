@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-WHISPER_MODEL = Path.home() / ".cache" / "whisper-cpp" / "ggml-large-v3-turbo-q5_0.bin"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from listen import WHISPER_MODEL  # noqa: E402  (one place for the model path)
+from youtube import find_ytdlp  # noqa: E402
 WHISPER_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin"
 CHROME = Path(os.environ.get("CHROME_PATH", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))
 
@@ -61,6 +63,8 @@ CHECKS = [
     ("whisper-cli", "speech to text for videos and voice notes", lambda: has("whisper-cli"), "brew install whisper-cpp", False),
     ("whisper model", "the speech model (about 550 MB)", lambda: WHISPER_MODEL.exists(),
      f"mkdir -p {WHISPER_MODEL.parent} && curl -L -o {WHISPER_MODEL} {WHISPER_URL}", False),
+    ("yt-dlp", "public YouTube research and saved videos (tools/youtube.py; always run it with -4 or it can hang)",
+     lambda: find_ytdlp() is not None, "brew install yt-dlp", False),
 ]
 CHECKS_3D = [
     ("python 3.10+ for 3D", "COLMAP needs a newer python", lambda: has("python3.11") or has("python3.12"), "brew install python@3.11", False),
@@ -70,7 +74,6 @@ CHECKS_3D = [
      "download the Apple Silicon build from github.com/ArthurBrussee/brush/releases into tools/splat/brush/ (see docs/tools.md)", False),
     ("3D viewer packages", "looks at the 3D copies", lambda: (REPO / "tools/splat/viewer/node_modules").exists(),
      f"npm install --prefix {REPO / 'tools/splat/viewer'}", False),
-    ("yt-dlp", "saves public videos (use -4)", lambda: has("yt-dlp"), "brew install yt-dlp", False),
 ]
 
 

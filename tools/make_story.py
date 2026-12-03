@@ -17,11 +17,23 @@ It stops with a message when:
   - a place named by a fact has no picture (every place needs one)
   - a pin in the video is still a draft (use --allow-drafts only for a test)
   - a fact is already said in another video of the same set (see check_repeats.py)
+Optional keys (new in v2; old chapter lists work as before):
+  top level  "buildings3d": true      the renderer draws 3D buildings (passed through)
+  chapter    "view": "3d"             tilted camera (pitch about 58), slow turn, zoom in and out between places
+             "view": "flat"           straight-down map (pitch 0)
+             "view": "street"         plays a pre-made fly-through: also set "clip": "3d/p_gate/fly.mp4"
+                                      (path inside the project, or absolute). The clip is cut into pictures in
+                                      build/VIDEO/splat/ and shown full screen. No clip or no ffmpeg: falls back to "3d".
+  chapter    "say_text": ["..."]      lines said as they are (not facts: use for open questions)
+  chapter    "allow_drafts": true     draft pins in "show" may be SHOWN (labelled "not checked yet"), never said as fact
+  chapter    "allow_no_photo": [pin]  these pins are named without a picture: shown on the map only, badge says so
 Facts that are not "sure" are marked by themselves: the voice says "Likely:" or "Not sure:" and a coloured
 badge shows. It warns when the video will be longer than 3 minutes: people do not watch long videos.
 """
 import argparse
 import math
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +42,7 @@ from common import destination, die, load_data, load_json, project_dir, save_jso
 import check_repeats  # noqa: E402
 
 W, H, FPS = 1920, 1080, 30
+PITCH = 58                # camera tilt in "3d" chapters (0 = straight down)
 CARD_PAD = 700            # room kept on the right for the photo card
 LINE_COLOURS = {"road": "#ffffff", "route": "#3b82f6", "walk": "#e879f9", "closed": "#ef4444", "diversion": "#3b82f6",
                 "rail": "#facc15", "ring1": "#f43f5e", "ring2": "#facc15", "zone": "#38bdf8"}
@@ -77,12 +90,15 @@ def main():
     reps, _ = check_repeats.find_repeats([video] + [o for o in others if o.get("set", "main") == video.get("set", "main")])
     problems += [r for r in reps if name in r.replace("'", " ").replace(",", " ").split()]
 
-    def pin_entry(pid):
+    def pin_entry(pid, draft_ok=False):
         p = pins[pid]
-        if p.get("draft") and not a.allow_drafts:
-            problems.append(f"pin '{pid}' is still a draft. Check it first (check-place skill).")
-        return {"label": p["name"], "kind": p.get("how_sure", "not sure").replace(" ", ""), "at": [p["lng"], p["lat"]],
-                "pos": p.get("label_pos", "right")}
+        label, kind = p["name"], p.get("how_sure", "not sure").replace(" ", "")
+        if p.get("draft"):
+            if not (a.allow_drafts or draft_ok):
+                problems.append(f"pin '{pid}' is still a draft. Check it first (check-place skill).")
+            else:
+                label, kind = label + " (not checked yet)", "notsure"
+        return {"label": label, "kind": kind, "at": [p["lng"], p["lat"]], "pos": p.get("label_pos", "right")}
 
     S_pins, S_lines, S_routes, cams, beats = {}, {}, {}, {}, []
     all_points = []
@@ -112,6 +128,8 @@ def main():
 
     def photo_for(fact):
         for pid in fact.get("pins", []):
+            if pid not in pins:          # already listed as a problem; do not crash here
+                continue
             for ph in pins[pid].get("photos", []):
                 f = ph["file"]
                 if f not in photo_sizes:
@@ -126,12 +144,58 @@ def main():
                         "portrait": photo_sizes[f]}
         return None
 
+    clips_out, notes = {}, []
+
+    def prepare_clip(ci, path):
+        """Cut a fly-through video into pictures the renderer plays. Returns the clip name, or None."""
+        src = Path(path)
+        if not src.is_absolute():
+            src = pdir / src
+        if not src.exists():
+            notes.append(f"chapter {ci + 1}: clip {src} not found, using the 3D map view instead")
+            return None
+        if shutil.which("ffmpeg") is None:
+            notes.append(f"chapter {ci + 1}: ffmpeg is missing, using the 3D map view instead")
+            return None
+        name = f"street_{ci + 1}"
+        d = pdir / "build" / name_of_video / "splat" / name
+        if d.exists():
+            for f in d.glob("f*.jpg"):
+                f.unlink()
+        d.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "fps=8,scale=1280:-2", "-q:v", "3", "-start_number", "0",
+                            str(d / "f%05d.jpg")])
+        frames = sorted(d.glob("f*.jpg"))
+        if r.returncode != 0 or not frames:
+            notes.append(f"chapter {ci + 1}: could not read clip {src}, using the 3D map view instead")
+            return None
+        try:
+            from PIL import Image
+            w, h = Image.open(frames[0]).size
+        except Exception:
+            w, h = 1280, 720
+        save_json(d / "meta.json", {"name": name, "frames": len(frames), "width": w, "height": h,
+                                    "t": list(range(len(frames)))})
+        clips_out[name] = {"label": "Street view copy"}
+        return name
+
+    name_of_video = name
     words = 0
     for ci, ch in enumerate(video.get("chapters", [])):
         pts, shown_pins, shown_lines = [], [], []
+        view = ch.get("view")
+        draft_ok = bool(ch.get("allow_drafts"))
+        no_photo_ok = set(ch.get("allow_no_photo", []))
+        clip_name = None
+        if view == "street":
+            clip_name = prepare_clip(ci, ch["clip"]) if ch.get("clip") else None
+            if clip_name is None:
+                if not ch.get("clip"):
+                    notes.append(f"chapter {ci + 1}: view street but no clip, using the 3D map view instead")
+                view = "3d"
         for sid in ch.get("show", []):
             if sid in pins:
-                S_pins[sid] = pin_entry(sid)
+                S_pins[sid] = pin_entry(sid, draft_ok)
                 shown_pins.append(sid)
                 pts.append((pins[sid]["lat"], pins[sid]["lng"]))
             elif sid in lines or sid in areas:
@@ -139,7 +203,7 @@ def main():
                 shown_lines.append(sid)
             else:
                 problems.append(f"chapter {ci + 1}: '{sid}' is not a pin, line or area in data.json")
-        said = []
+        said, nophoto = [], set()
         for fid in ch.get("say", []):
             if fid not in facts:
                 problems.append(f"chapter {ci + 1}: fact '{fid}' is not in data.json")
@@ -149,7 +213,9 @@ def main():
                 if pid not in pins:
                     problems.append(f"fact '{fid}' names pin '{pid}', which does not exist")
                     continue
-                if not pins[pid].get("photos"):
+                if not pins[pid].get("photos") and pid in no_photo_ok:
+                    nophoto.add(pid)
+                elif not pins[pid].get("photos"):
                     problems.append(f"fact '{fid}' names '{pins[pid]['name']}' ({pid}), which has no picture. Every place needs one.")
                 if pid not in S_pins:
                     S_pins[pid] = pin_entry(pid)
@@ -161,16 +227,38 @@ def main():
         all_points += pts
         has_photo = any(photo_for(f) for f in said if f.get("pins"))
         cams[f"c{ci}"] = fit(pts, CARD_PAD if has_photo else 0)
+        if view in ("3d", "street"):
+            cams[f"c{ci}"].update({"pitch": PITCH, "bearing": (20 + 35 * ci) % 360})
+        elif view == "flat":
+            cams[f"c{ci}"].update({"pitch": 0, "bearing": 0})
+        # free lines (open questions): said as they are, never counted as facts
+        said = said + [{"_text": t} for t in ch.get("say_text", [])]
 
         for k, f in enumerate(said or [None]):
             b = {"scene": ch.get("title", "")}
+            # street chapter: the first line shows WHERE on the 3D map, the street copy plays from the second line
+            on_clip = bool(clip_name) and (k > 0 or len(said) <= 1)
+            if on_clip:
+                b["view"] = {"clip": clip_name}
+            if k > 0 and view == "3d":      # slow turn, and zoom in on this step's places or out a little
+                base = cams[f"c{ci}"]
+                fp = [(pins[x]["lat"], pins[x]["lng"]) for x in f.get("pins", []) if x in pins]
+                cam = fit(fp, base["pad"]) if fp else dict(base, z=round(base["z"] - 0.3, 2))
+                if fp:
+                    cam["z"] = round(min(cam["z"], base["z"] + 1.5), 2)
+                cam.update({"pitch": PITCH + (3 if k % 2 else -3), "bearing": (base["bearing"] + 25 * k) % 360})
+                cams[f"c{ci}_{k}"] = cam
+                b.update({"to": f"c{ci}_{k}", "move": 3})
             if k == 0:
                 if ci > 0:
                     b["clear"] = True
                 b.update({"to": f"c{ci}", "move": 4 if ci == 0 else 3,
                           "pins": [{"id": pid, "at": 0.6 + 0.3 * n} for n, pid in enumerate(shown_pins)],
                           "lines": [{"id": lid, "at": 0.4, "draw": 2} for lid in shown_lines]})
-            if f:
+            if f and "_text" in f:
+                b["say"] = f["_text"]
+                words += len(b["say"].split())
+            elif f:
                 sure = f.get("how_sure", "not sure")
                 b["say"] = SAY_MARK.get(sure, "") + f["text"]
                 words += len(b["say"].split())
@@ -180,6 +268,9 @@ def main():
                 ph = photo_for(f)
                 if ph:
                     b["photo"] = ph
+                elif any(x in nophoto for x in f.get("pins", [])) and not on_clip:
+                    b["badge"] = "No photo yet: shown on the map only"
+                    notes.append(f"fact '{f['id']}' names a place with no picture: shown on the map only")
             else:
                 b["dur"] = 4
             beats.append(b)
@@ -190,6 +281,8 @@ def main():
     cams["overview"]["z"] = round(cams["overview"]["z"] - 1.5, 2)
     beats[0]["cam"] = "overview"
     credits = project.get("credits", [])
+    for n in notes:
+        print("note:", n)
     beats.append({"scene": "", "credits": True, "dur": 6})
 
     if problems:
@@ -203,6 +296,10 @@ def main():
              "cams": cams, "pins": S_pins, "lines": S_lines, "routes": S_routes,
              "credits_html": "<h1>Sources and credits</h1>" + "".join(f"<p>{c}</p>" for c in credits),
              "beats": beats}
+    if video.get("buildings3d"):
+        story["buildings3d"] = True
+    if clips_out:
+        story["clips"] = clips_out
     out = pdir / "build" / name
     out.mkdir(parents=True, exist_ok=True)
     save_json(out / "story.json", story)

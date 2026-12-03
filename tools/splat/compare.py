@@ -21,7 +21,10 @@ n = len(poses)
 idx = [round(f * (n - 1)) for f in (0.1, 0.37, 0.63, 0.9)]
 views = [str(i) for i in idx] + [f'{i},{side if k % 2 == 0 else -side},1,0,{20 if k % 2 == 0 else -20}' for k, i in enumerate(idx)]
 W, H = (720, 1280) if upright else (1280, 720)
-ply = f'out/{name}/{name}_15000.ply'
+plys = sorted((ROOT / 'out' / name).glob(f'{name}_*.ply'), key=lambda p: int(p.stem.rsplit('_', 1)[-1]) if p.stem.rsplit('_', 1)[-1].isdigit() else -1)
+if not plys:
+    sys.exit(f'No 3D copy found in out/{name}/ (expected {name}_<steps>.ply)')
+ply = str(plys[-1].relative_to(ROOT))   # the longest-trained copy (STEPS=7000 quick, 15000 full)
 cmd = ['node', str(VIEWER / 'shots.mjs'), '--ply', ply, '--poses', f'frames/{name}/undist/poses.json', '--out', f'out/{name}/view',
        '--views', ';'.join(views), '--width', str(W), '--height', str(H)]
 subprocess.run(cmd, cwd=ROOT, check=True)

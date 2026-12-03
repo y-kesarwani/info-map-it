@@ -1,19 +1,33 @@
 # info-map-it
 
-Turn field photos, videos, voice notes and documents into:
+Type one line about a place. Get back:
 
+- a **1-page summary**: what was found (and how sure), and what was not found,
 - a **checked map** for Google Earth (every place marked sure, likely or not sure), and
-- **2 or 3 short videos** that fly over the map and explain it with a computer voice.
+- a **short story video** (2-3 min, narrated) that flies over the place in 3D.
 
-Everything runs on your Mac. Nothing is uploaded.
+It researches the web, YouTube and OpenStreetMap in rounds until every question is answered or
+honestly marked "not found". Field photos, videos, voice notes and documents make it better.
+Everything is made on your Mac. Your projects are never uploaded.
 
 ![How it works](docs/flowchart.svg)
 
-## Quick start (3 steps)
+## Quick start
 
 1. **Get the kit.** Clone this repo and open the folder in Claude Code (`claude` in the folder).
 2. **Check your Mac.** Say "set up". Claude checks the tools and asks before installing anything.
-3. **Start.** Say "start". Claude asks what you have and leads you step by step.
+3. **Ask in one line**, for example:
+   - `tell me about <place>`
+   - `our team is going to visit <place> on 15 Dec for a drone demo`
+   - `make a video about <place>`
+   - `I have photos from the field` (it asks for the files)
+
+   More context gives sharper results, but one line is enough. A normal run takes about 45
+   minutes (about 1 hour with a street 3D view of one spot).
+
+**Add-ons** switch on by themselves from your line, or ask for them: crowd, traffic and parking,
+safety, airspace (drones), events and calendar, weather. They are skills in `.claude/skills/lens-*`;
+copy one to make your own.
 
 Want to see it first? Run the made-up example:
 
@@ -45,4 +59,5 @@ Give them `docs/field_guide.md`. One page.
 ## Not yet
 
 - Windows and Linux (Mac only for now).
-- 3D copies of places: experimental, see the `make-3d` skill.
+- Street 3D needs good slow footage of a spot; many places get the 3D map view only.
+- Crowd numbers, parking capacity and live traffic are often not online: shown as "not found", never guessed.

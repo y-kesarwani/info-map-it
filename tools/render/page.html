@@ -252,6 +252,38 @@
   if (T.credits_html) creditsEl.innerHTML = T.credits_html;
   creditsEl.style.opacity = 0;
 
+  // ---- 3D buildings (optional) ----
+  // On for the whole video when the story has "buildings3d": true at the top (or render.mjs --buildings3d);
+  // a step with "buildings3d": true or false turns them on or off for that step only.
+  // timeline.json may not carry the top-level key, so story.json (same folder) is read as well.
+  const B3D_ATTR = '3D buildings: OpenFreeMap, &copy; OpenMapTiles, data from OpenStreetMap contributors';
+  let b3dAll = T.buildings3d;
+  if (b3dAll === undefined) {
+    try { const s = await fetch(`/${VB}/story.json`); if (s.ok) b3dAll = (await s.json()).buildings3d; } catch { /* no story.json: fine */ }
+  }
+  if (new URLSearchParams(location.search).get('b3d') === '1') b3dAll = true;
+  const b3dRuns = [];
+  for (const b of beats) {
+    const on = b.buildings3d !== undefined ? !!b.buildings3d : !!b3dAll;
+    const last = b3dRuns[b3dRuns.length - 1];
+    if (!on) continue;
+    if (last && Math.abs(last.b - b.t0) < 0.01) last.b = b.t1; else b3dRuns.push({ a: b.t0, b: b.t1 });
+  }
+  let b3dTiles = null;
+  if (b3dRuns.length) {
+    try {      // read the tile list first: if it does not load, the video is made without buildings
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+      const tj = await (await fetch('https://tiles.openfreemap.org/planet', { signal: ctl.signal })).json();
+      clearTimeout(timer);
+      if (Array.isArray(tj.tiles) && tj.tiles.length) b3dTiles = tj.tiles;
+      else throw new Error('no tiles in the answer');
+    } catch (e) { console.warn('WARNING: 3D buildings could not load, rendering without them:', String(e)); }
+  }
+  if (b3dTiles) {
+    document.getElementById('attr').innerHTML += ' &nbsp;|&nbsp; ' + B3D_ATTR;
+    creditsEl.innerHTML += `<p><b>3D buildings:</b> OpenFreeMap, &copy; OpenMapTiles, data from OpenStreetMap contributors.</p>`;
+  }
+
   // ---- the map ----
   const first = camAt(0);
   const map = new maplibregl.Map({
@@ -264,6 +296,20 @@
                { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0, 'raster-brightness-max': 0.88, 'raster-saturation': -0.1 } }] },
   });
   await new Promise((res) => map.once('load', res));
+  // buildings go in first, so lines and crowd dots are drawn over them; see-through so pins stay readable
+  const B3D_OPACITY = 0.6;
+  let b3dShown = -1;
+  if (b3dTiles) {
+    map.on('error', (e) => { if (e && e.sourceId === 'b3d') console.warn('WARNING: a 3D building tile failed:', String(e.error && e.error.message || e.error)); });
+    map.addSource('b3d', { type: 'vector', tiles: b3dTiles, minzoom: 0, maxzoom: 14 });
+    map.addLayer({ id: 'b3d', type: 'fill-extrusion', source: 'b3d', 'source-layer': 'building', minzoom: 13,
+      filter: ['!=', ['get', 'hide_3d'], true],
+      paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 0], 0, '#e7e2d6', 30, '#d6dbe6', 120, '#b8c4dc'],
+               'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5],
+               'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+               'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 0 },
+               'fill-extrusion-vertical-gradient': true } });
+  }
   // the small corner map (like a driving game): turns so that the looking direction points up
   const mini = viewRuns.length ? new maplibregl.Map({
     container: 'minimap', interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
@@ -369,6 +415,13 @@
     const cam = camAt(t);
     map.jumpTo({ center: cam.c, zoom: cam.z, bearing: cam.bearing, pitch: cam.pitch, padding: { top: 0, bottom: 0, left: 0, right: cam.pad } });
     sig.push(cam.c[0].toFixed(6), cam.c[1].toFixed(6), cam.z.toFixed(3), Math.round(cam.pad), cam.bearing.toFixed(2), cam.pitch.toFixed(2));
+
+    if (b3dTiles) {      // fade the buildings in and out with their steps (no fade at the very start or end)
+      const o = active(b3dRuns, t);
+      const v = o ? r2(B3D_OPACITY * fade(o, t, o.a < 0.01 ? 1e-6 : 0.8, o.b > T.total - 0.01 ? 1e-6 : 0.6)) : 0;
+      if (v !== b3dShown) { map.setPaintProperty('b3d', 'fill-extrusion-opacity', v); b3dShown = v; }
+      sig.push('b3d', v);
+    }
 
     for (const [id, g] of Object.entries(lineGeo)) {
       const o = active(lineTimes[id], t);

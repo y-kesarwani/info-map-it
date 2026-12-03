@@ -61,8 +61,18 @@ Generic lessons. Add new ones in the same short style. No place or project names
 - Signed-in social accounts: heavy scripted reading got an account suspended. Read by hand,
   slowly, and only when the owner agrees after hearing the risk.
 - Read the team's own documents before searching the web.
+- One-line runs (desk research only, first test on a university campus): 2 rounds with 2 small
+  helpers took about 15 minutes. OpenStreetMap had the outline but no gates, courts or parking;
+  Google Maps search pages gave the positions. Visitor rules and parking stayed "not found" -
+  that is the honest answer, not a failure.
+- Helpers write their own findings files; `merge_findings.py` joins the same place found twice.
+  Places of different kinds in the same town (a police station and a hospital) are never joined.
+- Tidy facts before the story: helpers repeat each other and give different numbers.
 
 ## 3D copies
 
 - See `docs/3d_recipe.md`. In short: slow half circles work; straight drives and fast drones
   only work along their own path.
+- A hand-held drive from a car (Creative Commons campus video, 24 s at 4 fps, dashboard masked)
+  placed 86 of 96 frames and gave a usable street copy in about 7 minutes with `STEPS=7000`.
+  Look at a contact sheet of the video first (one frame every 20 s) to find the steady part.

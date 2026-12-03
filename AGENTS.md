@@ -1,8 +1,9 @@
 # info-map-it
 
-A kit for Claude Code. It turns field material (photos, videos, voice notes, documents) into a
-checked map for Google Earth and 2 or 3 short narrated map videos. Anyone on the team opens this
-folder in Claude Code and says "start". The `start` skill leads the way.
+A kit for Claude Code. Anyone types one line about a place ("tell me about X", "our team is
+going to X"); it finds the place, researches it in rounds (web, YouTube, OpenStreetMap, plus any
+field photos, videos, voice notes and documents) and gives a summary, a checked map for Google
+Earth and a short narrated story video. Any request about a place goes to the `start` skill.
 
 ## Hard rules
 
@@ -24,6 +25,9 @@ folder in Claude Code and says "start". The `start` skill leads the way.
 9. **Never type a password. Never approve a permission prompt for the user.**
 10. **Side agents:** at most 2 or 3 at a time, on cheaper models (Opus or Sonnet), each with a
     search budget. Never use a signed-in social media account from a script or a side agent.
+11. **Logins:** YouTube is used without login by default. A login (YouTube cookies, other
+    social media) only with the user's yes, after telling them the risk; the user logs in
+    themselves. Never guess numbers: missing facts are "not found".
 
 ## Which file holds what, and who changes it
 
@@ -45,9 +49,11 @@ folder in Claude Code and says "start". The `start` skill leads the way.
 ## How work flows
 
 Use the `start` skill. Its steps are the other skills:
-`setup` -> `new-project` -> `intake` -> `research` -> `check-place` -> `build-map` (owner checks)
--> `make-video` (owner checks) -> `review` -> `wrap-up`. `checkpoint` after every step.
-`make-3d` is experimental.
+`setup` -> find the place (`find_place.py`, `osm_parts.py`) -> research board -> `research` in
+rounds (with the `lens-*` add-ons it switches on, and `intake` when there is field material)
+-> `check-place` -> `build-map` (owner checks) -> summary + `make-video` story (owner checks)
+-> `review` -> `wrap-up`. `checkpoint` after every step. `make-3d` for one street 3D spot,
+`social` only when the user asks.
 
 The data format is in `docs/data_format.md`. Lessons from earlier work are in `docs/lessons.md`.
 Read them before a big job.
@@ -57,6 +63,8 @@ Read them before a big job.
 - Positions: OpenStreetMap, or Google Maps (the `!3d..!4d..` numbers in the address; `tools/where.py`).
 - Street View and Apple Look Around: screenshots for checking inside the team only. Never store
   them in bulk. Never build 3D from them. Both companies' terms forbid it.
+- Street 3D: the team's own or Creative Commons footage. Other public YouTube only for internal
+  use, and the video is then marked "Internal use only".
 - Photos in videos: the team's own, free-licence (credited), or screenshots the owner supplies.
   Never copy photos other people uploaded to Google Maps.
 - X/Twitter is a good source, but only read slowly and by hand by a person. Never scripted.

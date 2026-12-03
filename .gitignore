@@ -3,9 +3,10 @@ projects/*
 !projects/README.md
 
 # Installed or downloaded tools (setup gets them; see docs/tools.md)
-node_modules/
-tools/splat/venv/
-tools/splat/brush/
+# (no trailing slash, so links to an existing install are ignored too)
+node_modules
+tools/splat/venv
+tools/splat/brush
 *.ply
 *.tar.xz
 
